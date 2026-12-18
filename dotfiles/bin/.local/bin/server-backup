@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+#
+# server-backup - pull pi-nas service data and docker volumes to
+# ~/server-backup.
+#
+# Postgres is dumped live, then services are stopped so their files are
+# copied in a consistent state, and restarted whatever happens.
+
+set -euo pipefail
+
+# Backups hold secrets (database dumps, vaultwarden); keep them private.
+umask 077
+
+readonly remote_host="tristan@pi-nas"
+readonly manage_services="/mnt/pi-nas/services/bin/manage-services"
+readonly postgres_container="immich_postgres"
+
+readonly backup_root="$HOME/server-backup"
+readonly postgres_dump="${backup_root}/immich_postgres_dump.sql"
+
+readonly services_source="/mnt/pi-nas/"
+readonly services_target="${backup_root}/pi-nas/"
+readonly volumes_source="/mnt/docker-data/docker/volumes/"
+readonly volumes_target="${backup_root}/docker-volumes/"
+
+readonly -a rsync_options=(
+	--archive
+	--verbose
+	--one-file-system
+	--delete
+	--delete-excluded
+	--force
+	--rsync-path="sudo rsync"
+)
+
+# Caches and build artefacts are rebuilt by the services themselves.
+# The live postgres directory is covered by the dump instead.
+readonly -a excluded_service_paths=(
+	"services/immich/data/postgres/"
+	"services/karakeep/meili/"
+	"services/vaultwarden/data/icon_cache/"
+	"services/hermes/agent/__pycache__/"
+	"services/hermes/agent/venv/"
+	"services/hermes/agent/node_modules/"
+	"services/hermes/data/cache/"
+	"services/hermes/data/audio_cache/"
+	"services/hermes/data/image_cache/"
+	"services/hermes/work-data/cache/"
+	"services/hermes/work-data/audio_cache/"
+	"services/hermes/work-data/image_cache/"
+)
+
+readonly -a excluded_volume_paths=(
+	"immich_model-cache/"
+)
+
+log() {
+	echo "==> $*"
+}
+
+die() {
+	echo "ERROR: $*" >&2
+	exit 1
+}
+
+run_remote() {
+	ssh "$remote_host" bash <<<"$(printf '%q ' "$@")"
+}
+
+# Dumped while running: a copy of postgres' live data directory would be
+# inconsistent, which is why that directory is excluded from the sync.
+dump_immich_database() {
+	log "Dumping Immich Postgres (while still running)..."
+	run_remote docker exec "$postgres_container" pg_dumpall -U postgres \
+		>"$postgres_dump" ||
+		die "immich postgres dump failed, aborting before touching services"
+}
+
+start_services() {
+	log "Restarting services..."
+	run_remote "$manage_services" up -d
+}
+
+# The trap is set before stopping, so even a partial stop is undone.
+stop_services() {
+	log "Stopping services for consistent filesystem backup..."
+	trap start_services EXIT
+	run_remote "$manage_services" down ||
+		die "failed to stop all services"
+}
+
+sync_remote() {
+	local remote_path=$1
+	local local_path=$2
+	local excludes=("${@:3}")
+
+	rsync "${rsync_options[@]}" "${excludes[@]}" \
+		"${remote_host}:${remote_path}" "$local_path"
+}
+
+sync_services() {
+	local service_excludes=("${excluded_service_paths[@]/#/--exclude=}")
+
+	log "Syncing ${services_source}..."
+	sync_remote "$services_source" "$services_target" "${service_excludes[@]}"
+}
+
+sync_volumes() {
+	local volume_excludes=("${excluded_volume_paths[@]/#/--exclude=}")
+
+	log "Syncing docker volumes..."
+	sync_remote "$volumes_source" "$volumes_target" "${volume_excludes[@]}"
+}
+
+# Both syncs always run, so one failure does not leave the other stale.
+main() {
+	local services_status=0
+	local volumes_status=0
+
+	mkdir -p "$backup_root"
+
+	dump_immich_database
+	stop_services
+
+	sync_services || services_status=$?
+	sync_volumes || volumes_status=$?
+
+	((services_status == 0 && volumes_status == 0)) ||
+		die "rsync failed (pi-nas=$services_status, volumes=$volumes_status)"
+
+	log "Backup complete."
+}
+
+main

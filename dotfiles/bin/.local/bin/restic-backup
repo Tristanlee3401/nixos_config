@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+#
+# restic-backup - back up the home directory to OneDrive with versioned
+# snapshots, then thin old snapshots out.
+
+set -euo pipefail
+
+export RESTIC_REPOSITORY="rclone:onedrive:nixos-backup-restic"
+export RESTIC_PASSWORD_FILE="$HOME/.config/restic/password"
+
+# Rebuildable or disposable: caches, trash and nix-managed profiles.
+readonly -a excluded_paths=(
+	"$HOME/.cache"
+	"$HOME/.local/share/Trash"
+	"$HOME/.nix-profile"
+	"$HOME/.local/state/nix"
+)
+
+main() {
+	local excludes=("${excluded_paths[@]/#/--exclude=}")
+
+	restic backup --verbose --exclude-caches "${excludes[@]}" "$HOME"
+
+	restic forget --prune \
+		--keep-daily 7 \
+		--keep-weekly 4 \
+		--keep-monthly 12
+}
+
+main

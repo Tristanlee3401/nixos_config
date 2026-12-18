@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+#
+# restic-server-backup - version the pi-nas mirror (~/server-backup) in its
+# own OneDrive repository, separate from the home-directory backup.
+#
+# Run after server-backup, which refreshes the mirror
+
+set -euo pipefail
+
+: "${RESTIC_PASSWORD_FILE:?not set; log in again after nixos-rebuild}"
+
+export RESTIC_REPOSITORY="rclone:onedrive:pi-nas-backup-restic"
+
+readonly mirror_dir="$HOME/server-backup"
+
+main() {
+	restic backup --verbose --exclude-caches "${mirror_dir}/"
+
+	restic forget --prune \
+		--keep-daily 7 \
+		--keep-weekly 4 \
+		--keep-monthly 12
+}
+
+main

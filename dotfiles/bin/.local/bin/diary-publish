@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+#
+# diary-publish - add suggested links to a diary entry, rebuild the site,
+# and push it.
+
+set -euo pipefail
+
+readonly site_dir="$HOME/Projects/html/tristanlee.net"
+readonly entry_date=$1
+
+# Runs in its own terminal: keep it open so the result, or the error,
+# can be read before it closes.
+pause() {
+	read -rp "Press enter to close"
+}
+
+main() {
+	trap pause EXIT
+	cd "$site_dir"
+
+	direnv exec . node suggest_links.js "$entry_date"
+	npm run build
+	git add -A
+	git commit -m "Diary: ${entry_date}"
+	git push origin master
+
+	echo "Published."
+}
+
+main
