@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Pick a snippet from a menu and copy its text to the clipboard.
+
+file="${XDG_CONFIG_HOME:-$HOME/.config}/snippets/snippets"
+pick=$(wmenu -p snip \
+	-N '#000000' -n '#FFFFFF' \
+	-M '#000000' -m '#FFFFFF' \
+	-S '#FFFFFF' -s '#000000' \
+	-f 'monospace 12' <"$file") || exit 0
+text=${pick#* | }
+text=${text//\{\{date\}\}/$(date +%F)}
+printf '%s' "$text" | wl-copy

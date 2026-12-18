@@ -1,0 +1,7 @@
+source ~/nixos_config/dotfiles/vim/.config/vim/options.vim
+source ~/nixos_config/dotfiles/vim/.config/vim/plugins.vim
+source ~/nixos_config/dotfiles/vim/.config/vim/keybinds.vim
+source ~/nixos_config/dotfiles/vim/.config/vim/colours.vim
+source ~/nixos_config/dotfiles/vim/.config/vim/vimtex.vim
+source ~/nixos_config/dotfiles/vim/.config/vim/fzf.vim
+source ~/nixos_config/dotfiles/vim/.config/vim/pandoc.vim

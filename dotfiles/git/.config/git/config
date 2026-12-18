@@ -1,0 +1,16 @@
+[commit]
+	gpgSign = true
+
+[gpg]
+	format = "ssh"
+
+[gpg "ssh"]
+	allowedSignersFile = "/home/tristan/.config/git/allowed_signers"
+
+[tag]
+	gpgSign = true
+
+[user]
+	email = "81236870+Tristanlee3401@users.noreply.github.com"
+	name = "tristanlee"
+	signingKey = "/home/tristan/.ssh/nixos.pub"

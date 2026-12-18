@@ -1,0 +1,6 @@
+[Unit]
+Description=Docker volume/image maintenance and disk check
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/docker-maintain

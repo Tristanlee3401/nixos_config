@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#
+# backup-all - refresh the server mirror and home copy, then snapshot both.
+
+set -euo pipefail
+
+server-backup
+home-backup
+restic-server-backup
+restic-backup

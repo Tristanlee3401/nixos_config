@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+#
+# home-backup - copy chosen home directories into Nextcloud, which then
+# syncs them off this machine.
+
+set -euo pipefail
+
+readonly backup_dir="$HOME/Nextcloud/backups-nixos"
+
+readonly -a backed_up_dirs=(
+	"Applications"
+	"Desktop"
+	"Documents"
+	"Projects"
+)
+
+# Paths with a slash are relative to $HOME; the rest match any name.
+readonly -a excluded_patterns=(
+	".cache"
+	".local"
+	".config"
+	"Projects/html/tristanlee.net"
+	"Projects/job_bot"
+	"Documents/resume"
+	"*.swp"
+	".nextcloudsync.log"
+	".sync_*.db*"
+	"server-backup*"
+)
+
+# One transfer rooted at $HOME (the "/./" marker), so excludes like
+# "Projects/job-bot" see the same paths they are written as.
+main() {
+	local sources=("${backed_up_dirs[@]/#/$HOME/./}")
+	local excludes=("${excluded_patterns[@]/#/--exclude=}")
+
+	mkdir -p "$backup_dir"
+
+	rsync --archive --force --relative --ignore-missing-args \
+		"${excludes[@]}" "${sources[@]}" "${backup_dir}/"
+}
+
+main

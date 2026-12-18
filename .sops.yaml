@@ -1,0 +1,6 @@
+keys:
+  - &tristan D081DBC332A178B0FB3C4768AEB5BCB4771C01D6
+creation_rules:
+  - path_regex: secrets/.*\.yaml$
+    pgp: *tristan
+    age: age1sl303dhdrslxxmv2mcxsrx7g93gx2eywweqhnykaequ4l974n9nqfp04aa
