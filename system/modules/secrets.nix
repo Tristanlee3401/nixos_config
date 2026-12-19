@@ -2,6 +2,7 @@
 # in its own module; list them all with: grep -rn "sops.secrets" .
 {
   config,
+  inputs,
   pkgs,
   username,
   ...
@@ -15,10 +16,11 @@ in
   environment.systemPackages = [ pkgs.sops ];
 
   sops = {
-    defaultSopsFile = ../../secrets/secrets.yaml;
+    defaultSopsFile = "${inputs.secrets}/secrets.yaml";
     # Decrypt with the host key bootstrap.sh ensures exists, declared here so
     # secrets do not depend on the SSH server being enabled.
     age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+    gnupg.sshKeyPaths = [ ];
     secrets."${username}_password_hash".neededForUsers = true;
   };
 

@@ -3,12 +3,12 @@ STOW_PACKAGES := $(notdir $(wildcard dotfiles/*))
 PACKET_TRACER := $(HOME)/Applications/CiscoPacketTracer_901_Ubuntu_64bit.deb
 
 switch:
-	sudo nixos-rebuild switch --flake .
+	nixos-rebuild switch --flake . --sudo
 
 update:
 	-nix-store --add-fixed sha256 $(PACKET_TRACER)
 	nix flake update
-	sudo nixos-rebuild switch --flake .
+	nixos-rebuild switch --flake . --sudo
 
 fmt:
 	nix fmt
