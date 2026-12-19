@@ -24,9 +24,13 @@ in
 
   sops = {
     defaultSopsFile = "${inputs.secrets}/secrets.yaml";
-    # Decrypt with the host key bootstrap.sh ensures exists, declared here so
-    # secrets do not depend on the SSH server being enabled.
-    age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+    # Decrypt with this machine's post-quantum key, made on the machine
+    # itself; SSH and GPG keys are no longer used for secrets.
+    age = {
+      keyFile = "/var/lib/sops-nix/age_key";
+      sshKeyPaths = [ ];
+      generateKey = false;
+    };
     gnupg.sshKeyPaths = [ ];
     secrets."${username}_password_hash".neededForUsers = true;
   };
