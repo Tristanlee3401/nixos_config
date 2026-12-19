@@ -27,11 +27,11 @@
     "secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1797660185,
+        "lastModified": 1797660255,
         "narHash": "sha256-hDbHf5JXCoeQ/H2nm+ax8TUxjGJacYoY3GKKLEIC3+s=",
         "ref": "refs/heads/master",
-        "rev": "80c57d4b243db45124845961136084925fc276c9",
-        "revCount": 12,
+        "rev": "e11dfdfc8db2e26f23edb3cb3e4028cf727d676e",
+        "revCount": 1,
         "type": "git",
         "url": "ssh://git@github.com/Tristanlee3401/nixos_secrets.git"
       },
