@@ -29,10 +29,6 @@
     direnv.enable = true;
     nix-ld.enable = true;
     firefox.enable = true;
-    gnupg.agent = {
-      enable = true;
-      pinentryPackage = pkgs.pinentry-tty;
-    };
     obs-studio = {
       enable = true;
       enableVirtualCamera = true;
