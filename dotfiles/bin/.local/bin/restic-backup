@@ -14,6 +14,7 @@ readonly -a excluded_paths=(
 	"$HOME/.local/share/Trash"
 	"$HOME/.nix-profile"
 	"$HOME/.local/state/nix"
+	"$HOME/.local/share/vim/plugged"
 )
 
 main() {
