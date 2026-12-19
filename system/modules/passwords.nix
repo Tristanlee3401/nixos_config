@@ -9,5 +9,6 @@
     bitwarden-cli
     bitwarden-desktop
     pass
+    passage
   ];
 }
