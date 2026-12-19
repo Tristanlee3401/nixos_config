@@ -93,6 +93,8 @@ over Tailscale.
    It signs in to GitHub, clones the secrets and adds the machine's
    key. Without your GPG key, it pauses and prints three commands to
    run on a machine that has it.
+4. Log in to OneDrive for backups: `rclone config` (remote name
+   `onedrive`, the personal drive, not Personal Vault).
 
 `system/hosts/vmtest` is a minimal host for testing this in a VM.
 Afterwards, remove the VM's key from `nixos_secrets/.sops.yaml` and
