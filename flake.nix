@@ -40,6 +40,19 @@
       pkgsFor = system: nixpkgs.legacyPackages.${system};
       inherit (treefmt-nix.lib) evalModule;
       treefmtFor = system: evalModule (pkgsFor system) ./treefmt.nix;
+      mkHost =
+        host:
+        nixpkgs.lib.nixosSystem {
+          system = "x86_64-linux";
+          specialArgs = {
+            inherit inputs username stateVersion;
+          };
+          modules = [
+            determinate.nixosModules.default
+            sops-nix.nixosModules.sops
+            (./system/hosts + "/${host}")
+          ];
+        };
     in
     {
       formatter = eachSystem (system: (treefmtFor system).config.build.wrapper);
@@ -48,18 +61,7 @@
         formatting = (treefmtFor system).config.build.check self;
       });
 
-      nixosConfigurations.nixos = nixpkgs.lib.nixosSystem {
-        system = "x86_64-linux";
-
-        specialArgs = {
-          inherit inputs username stateVersion;
-        };
-
-        modules = [
-          determinate.nixosModules.default
-          sops-nix.nixosModules.sops
-          ./system/hosts/vmtest
-        ];
-      };
+      nixosConfigurations.nixos = mkHost "nixos";
+      nixosConfigurations.vmtest = mkHost "vmtest";
     };
 }
