@@ -8,8 +8,6 @@ set -euo pipefail
 readonly backup_dir="$HOME/Nextcloud/backups-nixos"
 
 readonly -a backed_up_dirs=(
-	"Applications"
-	"Desktop"
 	"Documents"
 )
 
