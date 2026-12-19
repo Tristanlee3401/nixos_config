@@ -1,10 +1,19 @@
 #!/usr/bin/env bash
 #
-# backup-all - refresh the server mirror and home copy, then snapshot both.
+# backup-all - refresh the NAS mirror and the home copy, then snapshot
+# both. A NAS that cannot be reached skips only its own snapshot.
 
 set -euo pipefail
 
-server-backup
+nas_ok=true
+server-backup || {
+	nas_ok=false
+	echo "NAS unreachable: skipping the server backup." >&2
+}
+
 home-backup
-restic-server-backup
+"$nas_ok" && restic-server-backup
 restic-backup
+
+# Report a partial run as failed, after the home backup is safe.
+"$nas_ok"
