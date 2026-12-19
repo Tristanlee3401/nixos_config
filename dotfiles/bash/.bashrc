@@ -1,5 +1,4 @@
 export EDITOR="vim"
-export PATH="$HOME/.local/bin:$PATH"
 
 # Commands that should be applied only for interactive shells.
 [[ $- == *i* ]] || return

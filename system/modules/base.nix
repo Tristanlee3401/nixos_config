@@ -22,16 +22,19 @@
   i18n.defaultLocale = "en_US.UTF-8";
   time.timeZone = "Australia/Melbourne";
 
-  environment.systemPackages = with pkgs; [
-    fd
-    git
-    htop
-    ncdu
-    ripgrep
-    tree
-    unzip
-    wget
-  ];
+  environment = {
+    localBinInPath = true;
+    systemPackages = with pkgs; [
+      fd
+      git
+      htop
+      ncdu
+      ripgrep
+      tree
+      unzip
+      wget
+    ];
+  };
 
   users.users.${username} = {
     isNormalUser = true;
