@@ -10,10 +10,17 @@
 
 let
   home_dir = config.users.users.${username}.home;
+  admin_key = "${home_dir}/.config/sops/age/admin.key.age";
 in
 {
   # Editing secrets.yaml and adding hosts to it (see bootstrap.sh).
-  environment.systemPackages = [ pkgs.sops ];
+  environment.systemPackages = [
+    pkgs.age
+    pkgs.sops
+  ];
+
+  # sops asks for the admin key's passphrase whenever it needs the key.
+  environment.sessionVariables.SOPS_AGE_KEY_CMD = "age -d ${admin_key}";
 
   sops = {
     defaultSopsFile = "${inputs.secrets}/secrets.yaml";
