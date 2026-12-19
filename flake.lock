@@ -224,8 +224,25 @@
       "inputs": {
         "determinate": "determinate",
         "nixpkgs": "nixpkgs_2",
+        "secrets": "secrets",
         "sops-nix": "sops-nix",
         "treefmt-nix": "treefmt-nix"
+      }
+    },
+    "secrets": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797640659,
+        "narHash": "sha256-ifuftx3OYQLnAw1fFZMndYCX+f5FuyDPOtRHQBboboA=",
+        "ref": "refs/heads/master",
+        "rev": "dd5a775003360475436a2d6879aa5da081d70c08",
+        "revCount": 1,
+        "type": "git",
+        "url": "ssh://git@github.com/Tristanlee3401/nixos_secrets.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github.com/Tristanlee3401/nixos_secrets.git"
       }
     },
     "sops-nix": {

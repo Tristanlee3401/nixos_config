@@ -15,6 +15,10 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    secrets = {
+      url = "git+ssh://git@github.com/Tristanlee3401/nixos_secrets.git";
+      flake = false;
+    };
   };
 
   outputs =
