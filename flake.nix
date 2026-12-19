@@ -58,7 +58,7 @@
         modules = [
           determinate.nixosModules.default
           sops-nix.nixosModules.sops
-          ./system/hosts/nixos
+          ./system/hosts/vmtest
         ];
       };
     };
