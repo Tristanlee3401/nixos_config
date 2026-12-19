@@ -1,5 +1,10 @@
 # Minimal host for testing bootstrap.sh in a VM.
 {
+  stateVersion,
+  ...
+}:
+
+{
   imports = [
     ./hardware-configuration.nix
     ../../modules/base.nix
