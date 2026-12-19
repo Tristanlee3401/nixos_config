@@ -3,27 +3,31 @@
 # bootstrap.sh - run once, after cloning this repo onto a fresh machine.
 #
 # Usage: ./bootstrap.sh <host>
+#
 # Clones the private secrets repo, installs this machine's hardware
-# config into system/hosts/<host>, makes the host a sops recipient if it
-# is not one yet, switches to the flake, and stows the dotfiles.
+# config into system/hosts/<host>, makes the machine a sops recipient
+# with its own post-quantum key, switches to the flake, and stows the
+# dotfiles.
 #
 # Before running: system/hosts/<host>/default.nix and
 # nixosConfigurations.<host> in flake.nix must exist (see README.md).
+
 set -euo pipefail
+
+readonly host_name="${1:?usage: bootstrap.sh <host>}"
 
 script_path=$(realpath "${BASH_SOURCE[0]}")
 repo_dir=$(dirname "$script_path")
 readonly script_path repo_dir
 
-readonly host_name="${1:?usage: bootstrap.sh <host>}"
 readonly secrets_repo="Tristanlee3401/nixos_secrets"
 readonly secrets_dir="${HOME}/nixos_secrets"
 readonly sops_config="${secrets_dir}/.sops.yaml"
 readonly secrets_file="${secrets_dir}/secrets.yaml"
 
 readonly host_dir="system/hosts/${host_name}"
-readonly host_ssh_private_key="/etc/ssh/ssh_host_ed25519_key"
-readonly host_ssh_public_key="${host_ssh_private_key}.pub"
+readonly host_key="/var/lib/sops-nix/age_key"
+readonly admin_key="${HOME}/.config/sops/age/admin.key.age"
 
 readonly hardware_config_source="/etc/nixos/hardware-configuration.nix"
 readonly hardware_config_target="${host_dir}/hardware-configuration.nix"
@@ -31,10 +35,13 @@ readonly hardware_config_target="${host_dir}/hardware-configuration.nix"
 readonly dotfiles_dir="dotfiles"
 readonly git_identity="${repo_dir}/dotfiles/git/.config/git/config"
 
-readonly -a required_tools=(gh git sops ssh-to-age stow)
+readonly -a required_tools=(age gh git sops stow)
 
 # A fresh install may not have flakes enabled yet.
 export NIX_CONFIG="experimental-features = nix-command flakes"
+
+# If the admin key was copied here, sops can re-encrypt on this machine.
+export SOPS_AGE_KEY_CMD="age -d ${admin_key}"
 
 log() {
 	echo "==> $*"
@@ -101,36 +108,39 @@ copy_hardware_config() {
 		commit -m "Add ${host_name} hardware configuration"
 }
 
-# sops-nix decrypts with the SSH host key; a fresh install without
-# openssh enabled has not generated one yet.
+# sops-nix decrypts with this machine's own post-quantum key, made here
+# so it never leaves the machine.
 ensure_host_key() {
-	[[ -f "$host_ssh_private_key" ]] && return
+	sudo test -f "$host_key" && return
 
-	log "Generating SSH host key..."
-	sudo ssh-keygen -t ed25519 -N "" -f "$host_ssh_private_key"
+	log "Generating this machine's post-quantum key..."
+	sudo mkdir -p "$(dirname "$host_key")"
+	sudo sh -c "umask 077 && $(command -v age-keygen) -pq -o '$host_key'"
 }
 
-host_age_key() {
-	ssh-to-age <"$host_ssh_public_key"
+host_recipient() {
+	sudo "$(command -v age-keygen)" -y "$host_key"
 }
 
+# The key is listed in .sops.yaml: future re-encryptions include it.
 is_listed_recipient() {
-	grep -qF "$(host_age_key)" "$sops_config"
+	grep -qF "$(host_recipient)" "$sops_config"
 }
 
 # secrets.yaml names every key it is encrypted for, so this host can
 # decrypt only once its key appears there.
 can_decrypt() {
-	grep -qF "$(host_age_key)" "$secrets_file"
+	grep -qF "$(host_recipient)" "$secrets_file"
 }
 
-# .sops.yaml has a single 'age: ' line; the key is appended to it.
+# .sops.yaml has a single 'age:' line; the key is appended to it.
 add_recipient() {
-	log "Adding this host's age key to .sops.yaml..."
-	sed -i "s|^\(\s*age: .*\)$|\1, $(host_age_key)|" "$sops_config"
+	log "Adding this machine's key to .sops.yaml..."
+	sed -i "s|^\(\s*age: .*\)$|\1, $(host_recipient)|" "$sops_config"
 	is_listed_recipient || die "Could not add the key to $sops_config."
 }
 
+# Commits whatever is staged in the secrets repo, if anything, and pushes.
 push_secrets() {
 	(
 		cd "$secrets_dir"
@@ -140,32 +150,33 @@ push_secrets() {
 	)
 }
 
-# Re-encrypting needs a key that can already decrypt: the GPG key on
-# this machine, or failing that, another machine that has it. In that
-# case the new key is pushed first, so the other machine only pulls.
+# Re-encrypting needs the admin key: copied to this machine, or on
+# another machine. In that case the new key is pushed first, so the
+# other machine only pulls.
 reencrypt_secrets() {
-	log "Re-encrypting $secrets_file for this host..."
-	if (cd "$secrets_dir" && sops updatekeys -y secrets.yaml); then
-		push_secrets "Add ${host_name} age key"
+	log "Re-encrypting $secrets_file for this machine..."
+	if [[ -f "$admin_key" ]] &&
+		(cd "$secrets_dir" && sops updatekeys -y secrets.yaml); then
+		push_secrets "Add ${host_name} key"
 		return
 	fi
 
-	push_secrets "List ${host_name} age key"
+	push_secrets "List ${host_name} key"
 	cat <<EOF
 
-Could not re-encrypt here (no GPG key). On a machine that has it, run:
-	
-	cd ~/nixos_secrets && git pull
-	sops updatekeys secrets.yaml
-	git commit -am "Re-encrypt for ${host_name}" && git push
+Could not re-encrypt here (no admin key). On a machine that has it, run:
+
+    cd ~/nixos_secrets && git pull
+    sops updatekeys secrets.yaml
+    git commit -am "Re-encrypt for ${host_name}" && git push
 
 EOF
 	read -rp "Press Enter once that is pushed..."
 	git -C "$secrets_dir" pull --ff-only
 }
 
-# Checking the key up front, instead of inferring it from a failed switch,
-# means a failed switch always signals a real error.
+# Checking up front, instead of inferring it from a failed switch, means
+# a failed switch always signals a real error.
 ensure_sops_recipient() {
 	can_decrypt && return
 
@@ -192,25 +203,25 @@ stow_dotfiles() {
 	package_names=("${package_names[@]##*/}")
 
 	# sops-nix creates missing parent folders (like ~/.ssh) as root.
-	sudo find "$HOME" -xdev -user root -type d -exec chown "$USER:USERS" {} +
+	sudo find "$HOME" -xdev -user root -type d \
+		-exec chown "$USER:users" {} +
 
 	log "Stowing dotfiles..."
 	(cd "$dotfiles_dir" && stow "${package_names[@]}")
 }
 
 print_next_steps() {
-	cat <<EOF
+	cat <<'EOF'
 ==> Done. Check that secrets arrived:
-	ls -la ~/.ssh/nixos ~/.config/restic/password
+    ls -la ~/.ssh/nixos ~/.config/restic/password
 
 ==> Remaining manual steps (see README.md):
-	- Push the hardware config: git push
-
-	- Switch this repo to SSH:
-	  git remote set-url origin \
-		git@github.com:Tristanlee3401/nixos_config.git
-
-	- Place the Packet Tracer .deb in ~/Applications, then run make update
+    - Push the hardware config: git push
+    - Switch this repo to SSH:
+      git remote set-url origin \
+        git@github.com:Tristanlee3401/nixos_config.git
+    - Log in to OneDrive for backups: rclone config
+    - Place the Packet Tracer .deb in ~/Applications, then make update
 EOF
 }
 
