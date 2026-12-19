@@ -30,7 +30,6 @@
       stateVersion = "26.05";
       eachSystem = nixpkgs.lib.genAttrs [
         "x86_64-linux"
-        "aarch64-linux"
       ];
       pkgsFor = system: nixpkgs.legacyPackages.${system};
       inherit (treefmt-nix.lib) evalModule;
