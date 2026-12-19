@@ -36,7 +36,7 @@ main() {
 
 	mkdir -p "$backup_dir"
 
-	rsync --archive --force --relative --ignore-missing-args \
+	rsync --archive --force --relative --delete --ignore-missing-args \
 		"${excludes[@]}" "${sources[@]}" "${backup_dir}/"
 }
 
