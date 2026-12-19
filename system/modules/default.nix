@@ -28,6 +28,7 @@
     ./sway.nix
     ./sync.nix
     ./terminal.nix
+    ./virtualisation.nix
   ];
 
   system.stateVersion = stateVersion;
