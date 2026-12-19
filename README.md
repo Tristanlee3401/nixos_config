@@ -72,46 +72,31 @@ over Tailscale.
 
 ## New machine
 
-`bootstrap.sh` is a draft: it is untested and predates the private
-secrets repo. Until it is updated, follow these steps.
-
-1. Install NixOS, with disk encryption and flakes enabled.
-2. Sign in to GitHub over HTTPS and clone both repos:
-
-   ```bash
-   nix shell nixpkgs#gh -c gh auth login
-   nix shell nixpkgs#gh -c gh repo clone Tristanlee3401/nixos_config
-   nix shell nixpkgs#gh -c gh repo clone Tristanlee3401/nixos_secrets
-   ```
-
-3. Create `system/hosts/<host>/` with a `default.nix`, copy
-   `/etc/nixos/hardware-configuration.nix` into it, and add
-   `nixosConfigurations.<host>` to `flake.nix`.
-4. Print the machine's age key:
+1. Install NixOS by following the official manual:
+   https://nixos.org/manual/nixos/stable/#sec-installation
+   With disk encryption, check that
+   `/etc/nixos/hardware-configuration.nix` contains a
+   `boot.initrd.luks.devices` line; bootstrap copies only that file.
+2. On an existing machine, add the host: create
+   `system/hosts/<host>/default.nix`, add
+   `nixosConfigurations.<host> = mkHost "<host>";` to `flake.nix`,
+   then commit and push.
+3. On the new machine:
 
    ```bash
-   nix shell nixpkgs#ssh-to-age -c \
-     ssh-to-age < /etc/ssh/ssh_host_ed25519_key.pub
+   nix-shell -p git --run \
+     "git clone https://github.com/Tristanlee3401/nixos_config.git"
+   cd nixos_config
+   ./bootstrap.sh <host>
    ```
 
-5. In `~/nixos_secrets`, add that key to the `age:` line of `.sops.yaml`
-   (a comma-separated list), then re-encrypt and push. This needs your
-   GPG key; without it, do this step on a machine that has it.
+   It signs in to GitHub, clones the secrets and adds the machine's
+   key. Without your GPG key, it pauses and prints three commands to
+   run on a machine that has it.
 
-   ```bash
-   sops updatekeys secrets.yaml
-   git commit -am "Add <host>" && git push
-   ```
-
-6. Switch, using the local secrets clone, since the new machine has no
-   GitHub SSH key yet:
-
-   ```bash
-   cd ~/nixos_config
-   nixos-rebuild switch --flake .#<host> --sudo \
-     --override-input secrets "path:$HOME/nixos_secrets"
-   make stow
-   ```
+`system/hosts/vmtest` is a minimal host for testing this in a VM.
+Afterwards, remove the VM's key from `nixos_secrets/.sops.yaml` and
+run `sops updatekeys secrets.yaml`.
 
 ## Design decisions
 

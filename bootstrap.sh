@@ -191,6 +191,9 @@ stow_dotfiles() {
 
 	package_names=("${package_names[@]##*/}")
 
+	# sops-nix creates missing parent folders (like ~/.ssh) as root.
+	sudo find "$HOME" -xdev -user root -type d -exec chown "$USER:USERS" {} +
+
 	log "Stowing dotfiles..."
 	(cd "$dotfiles_dir" && stow "${package_names[@]}")
 }
