@@ -1,20 +1,26 @@
 #!/usr/bin/env bash
 #
-# bootstrap.sh - run once, after cloning this repo onto a fresh device.
+# bootstrap.sh - run once, after cloning this repo onto a fresh machine.
 #
-# Installs this device's hardware config, makes the host a sops recipient
-# if it is not one yet, switches to flake, and stows the dotfiles.
+# Usage: ./bootstrap.sh <host>
+# Clones the private secrets repo, installs this machine's hardware
+# config into system/hosts/<host>, makes the host a sops recipient if it
+# is not one yet, switches to the flake, and stows the dotfiles.
 #
-# Prerequisites (see README.md "New Device"): GPG key already imported,
-# repo already cloned.
-
+# Before running: system/hosts/<host>/default.nix and
+# nixosConfigurations.<host> in flake.nix must exist (see README.md).
 set -euo pipefail
 
 script_path=$(realpath "${BASH_SOURCE[0]}")
 repo_dir=$(dirname "$script_path")
 readonly script_path repo_dir
 
-readonly host_name="nixos"
+readonly host_name="${1:?usage: bootstrap.sh <host>}"
+readonly secrets_repo="Tristanlee3401/nixos_secrets"
+readonly secrets_dir="${HOME}/nixos_secrets"
+readonly sops_config="${secrets_dir}/.sops.yaml"
+readonly secrets_file="${secrets_dir}/secrets.yaml"
+
 readonly host_dir="system/hosts/${host_name}"
 readonly host_ssh_private_key="/etc/ssh/ssh_host_ed25519_key"
 readonly host_ssh_public_key="${host_ssh_private_key}.pub"
@@ -22,11 +28,13 @@ readonly host_ssh_public_key="${host_ssh_private_key}.pub"
 readonly hardware_config_source="/etc/nixos/hardware-configuration.nix"
 readonly hardware_config_target="${host_dir}/hardware-configuration.nix"
 
-readonly sops_config=".sops.yaml"
-readonly secrets_file="secrets/secrets.yaml"
 readonly dotfiles_dir="dotfiles"
+readonly git_identity="${repo_dir}/dotfiles/git/.config/git/config"
 
-readonly -a required_tools=(git sops ssh-to-age stow)
+readonly -a required_tools=(gh git sops ssh-to-age stow vim)
+
+# A fresh install may not have flakes enabled yet.
+export NIX_CONFIG="experimental-features = nix-command flakes"
 
 log() {
 	echo "==> $*"
@@ -50,7 +58,35 @@ ensure_tools() {
 	all_tools_present && return
 
 	log "Missing tools, re-launching inside nix-shell..."
-	exec nix-shell -p "${required_tools[@]}" --run "bash '$script_path'"
+	exec nix-shell -p "${required_tools[@]}" \
+		--run "bash '$script_path' '$host_name'"
+}
+
+# The dotfiles are not stowed yet, so take the name and email from them.
+# Signing is off: the signing key only arrives with the secrets.
+commit() {
+	GIT_CONFIG_GLOBAL="$git_identity" git -c commit.gpgsign=false \
+		commit "$@"
+}
+
+check_host_exists() {
+	[[ -f "${host_dir}/default.nix" ]] ||
+		die "${host_dir}/default.nix not found. Create the host first."
+	grep -q "nixosConfigurations.${host_name} " flake.nix ||
+		die "nixosConfigurations.${host_name} not found in flake.nix."
+}
+
+# This machine has no GitHub SSH key yet, so sign in over HTTPS.
+ensure_github_login() {
+	gh auth status >/dev/null 2>&1 || gh auth login --git-protocol https
+	gh auth setup-git
+}
+
+clone_secrets() {
+	[[ -d "$secrets_dir/.git" ]] && return
+
+	log "Cloning ${secrets_repo}..."
+	gh repo clone "$secrets_repo" "$secrets_dir"
 }
 
 copy_hardware_config() {
@@ -58,11 +94,11 @@ copy_hardware_config() {
 		die "$hardware_config_source not found." \
 			"Run nixos-generate-config first."
 
-	log "Installing this device's hardware configuration..."
+	log "Installing this machine's hardware configuration..."
 	cp "$hardware_config_source" "$hardware_config_target"
 	git add "$hardware_config_target"
 	git diff --cached --quiet ||
-		git commit -m "Add ${host_name} hardware configuration"
+		commit -m "Add ${host_name} hardware configuration"
 }
 
 # sops-nix decrypts with the SSH host key; a fresh install without
@@ -82,6 +118,29 @@ is_sops_recipient() {
 	grep -qF "$(host_age_key)" "$sops_config"
 }
 
+# Re-encrypting needs a key that can already decrypt: the GPG key on
+# this machine, or failing that, another machine that has it.
+reencrypt_secrets() {
+	if (cd "$secrets_dir" && sops updatekeys -y secrets.yaml); then
+		(
+			cd "$secrets_dir"
+			git add .sops.yaml secrets.yaml
+			commit -m "Add ${host_name} age key"
+			git push
+		)
+		return
+	fi
+
+	echo
+	echo "Could not re-encrypt here (is your GPG key imported?)."
+	echo "On a machine that has it, pull ${secrets_repo}, add the key"
+	echo "above to .sops.yaml, run 'sops updatekeys secrets.yaml',"
+	echo "commit and push. Then press Enter here."
+	read -r
+	git -C "$secrets_dir" checkout -- .sops.yaml
+	git -C "$secrets_dir" pull --ff-only
+}
+
 # Checking the key up front, instead of inferring it from a failed switch,
 # means a failed switch always signals a real error.
 ensure_sops_recipient() {
@@ -91,20 +150,24 @@ ensure_sops_recipient() {
 	echo
 	echo "    $(host_age_key)"
 	echo
-	echo "Add it to the 'age:' line in $sops_config, then press Enter."
-	read -r
+	echo "Add it to the 'age:' line in $sops_config,"
+	echo "comma-separated after the existing keys. Opening it now."
+	read -rp "Press Enter to edit..."
+	"${EDITOR:-vim}" "$sops_config"
 
 	is_sops_recipient || die "Age key not found in $sops_config."
 
 	log "Re-encrypting $secrets_file for the new key..."
-	sops updatekeys -y "$secrets_file"
-	git add "$sops_config" "$secrets_file"
-	git commit -m "Add ${host_name} age key"
+	reencrypt_secrets
+	is_sops_recipient || die "Age key missing after pulling secrets."
 }
 
+# The local clone stands in for the flake input: fetching it over SSH
+# needs a GitHub key this machine only gets from the secrets themselves.
 switch_system() {
 	log "Switching to ${host_name}..."
-	sudo nixos-rebuild switch --flake ".#${host_name}"
+	nixos-rebuild switch --flake ".#${host_name}" --sudo \
+		--override-input secrets "git+file://${secrets_dir}"
 }
 
 # One stow call for all packages: stow checks every conflict before
@@ -122,14 +185,17 @@ stow_dotfiles() {
 
 print_next_steps() {
 	cat <<EOF
-==> Done. Verify secrets landed correctly:
-    ls -la ~/.ssh/nixos ~/.config/rclone/rclone.conf
+==> Done. Check that secrets arrived:
+	ls -la ~/.ssh/nixos ~/.config/restic/password
 
 ==> Remaining manual steps (see README.md):
-    - git push origin master   (push the new age key + hardware config)
-    - git remote set-url origin git@github.com:Tristanlee3401/nixos_config.git
-    - Revoke the bootstrap PAT on GitHub
-    - Place the Packet Tracer .deb if not already present
+	- Push the hardware config: git push
+
+	- Switch this repo to SSH:
+	  git remote set-url origin \
+		git@github.com:Tristanlee3401/nixos_config.git
+
+	- Place the Packet Tracer .deb in ~/Applications, then run make update
 EOF
 }
 
@@ -137,6 +203,9 @@ main() {
 	ensure_tools
 	cd "$repo_dir"
 
+	check_host_exists
+	ensure_github_login
+	clone_secrets
 	copy_hardware_config
 	ensure_host_key
 	ensure_sops_recipient
