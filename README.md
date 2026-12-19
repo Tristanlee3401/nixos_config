@@ -40,16 +40,25 @@ sudo nixos-rebuild switch --rollback
 
 ## Secrets
 
-Secrets are encrypted with sops in `nixos_secrets`. Each machine decrypts
-them at activation with its SSH host key; your GPG key edits them and
-adds new machines. Each module declares the secrets it uses, next to the
-feature that needs them. To list them all:
+Secrets are encrypted with sops in `nixos_secrets`, to post-quantum age
+keys only:
+
+| Key       | Where                                  | Used for              |
+| --------- | -------------------------------------- | --------------------- |
+| Admin key | `~/.config/sops/age/admin.key.age`     | Editing, adding hosts |
+| Host key  | `/var/lib/sops-nix/age_key` (root)     | Decrypting at boot    |
+
+The admin key is locked with a passphrase; `sops` asks for it when it
+needs the key. Each machine makes its own host key, which never leaves
+it. Each module declares the secrets it uses, next to the feature that
+needs them. To list them all:
 
 ```bash
 grep -rn "sops.secrets" system/modules
 ```
 
-To change a secret:
+To change a secret, edit, push, then update the input and switch. A
+change that is not pushed never reaches the machine:
 
 ```bash
 cd ~/nixos_secrets
@@ -62,6 +71,19 @@ nix flake update secrets && make switch
 `make switch` evaluates as you and only activates with sudo, so the
 private repo is fetched with your own SSH key.
 
+## Passwords
+
+Passwords live in `passage`, which encrypts with the same admin key.
+The store is `~/.passage/store`, pushed to the private `passage_store`
+repo:
+
+```bash
+passage show <name>        # asks for the admin passphrase
+passage show -c <name>     # copy to the clipboard instead
+passage insert <name>
+passage git push
+```
+
 ## SSH keys
 
 One ED25519 key per device, generated on that device; its private key
@@ -70,30 +92,53 @@ with the comment `tristan@<device>`. `system/modules/ssh.nix` lists
 which of them may log in; logins are key-only, without root, and only
 over Tailscale.
 
+## Recovery
+
+If this laptop is lost, everything comes back from these copies:
+
+| What            | Copies                                         |
+| --------------- | ---------------------------------------------- |
+| Admin key       | NAS `~/keys/`, OneDrive `keys/` (passphrased)  |
+| Its passphrase  | Memory only                                    |
+| Secrets         | Private `nixos_secrets` repo                   |
+| Passwords       | Private `passage_store` repo                   |
+| Files in `~`    | restic on OneDrive (password in passage)       |
+
 ## New machine
+
+`bootstrap.sh` still adds an SSH-derived key, which sops-nix no longer
+uses; it is being replaced. Until then, set up a machine by hand:
 
 1. Install NixOS by following the official manual:
    https://nixos.org/manual/nixos/stable/#sec-installation
-   With disk encryption, check that
-   `/etc/nixos/hardware-configuration.nix` contains a
-   `boot.initrd.luks.devices` line; bootstrap copies only that file.
 2. On an existing machine, add the host: create
    `system/hosts/<host>/default.nix`, add
    `nixosConfigurations.<host> = mkHost "<host>";` to `flake.nix`,
    then commit and push.
-3. On the new machine:
+3. On the new machine, make its host key and print the public half:
 
    ```bash
-   nix-shell -p git --run \
-     "git clone https://github.com/Tristanlee3401/nixos_config.git"
-   cd nixos_config
-   ./bootstrap.sh <host>
+   sudo mkdir -p /var/lib/sops-nix
+   nix-shell -p age --run "sudo sh -c 'umask 077 &&
+     age-keygen -pq -o /var/lib/sops-nix/age_key'"
+   nix-shell -p age --run \
+     "sudo age-keygen -y /var/lib/sops-nix/age_key" > host.pub
    ```
 
-   It signs in to GitHub, clones the secrets and adds the machine's
-   key. Without your GPG key, it pauses and prints three commands to
-   run on a machine that has it.
-4. Log in to OneDrive for backups: `rclone config` (remote name
+4. On a machine with the admin key, append `host.pub` to the `age:`
+   line of `nixos_secrets/.sops.yaml`, run `sops updatekeys
+   secrets.yaml`, then commit and push.
+5. On the new machine, clone both repos (`gh auth login` first, since
+   it has no SSH key yet), copy its hardware configuration into
+   `system/hosts/<host>/`, and switch:
+
+   ```bash
+   nixos-rebuild switch --flake .#<host> --sudo \
+     --override-input secrets "git+file://$HOME/nixos_secrets"
+   make stow
+   ```
+
+6. Log in to OneDrive for backups: `rclone config` (remote name
    `onedrive`, the personal drive, not Personal Vault).
 
 `system/hosts/vmtest` is a minimal host for testing this in a VM.
@@ -108,7 +153,8 @@ run `sops updatekeys secrets.yaml`.
 | One module per feature    | A feature is added, read or removed as one unit. |
 | Secrets in their modules  | Deleting a feature also deletes its secrets.     |
 | Secrets in a private repo | The public repo holds no ciphertext to harvest.  |
-| sops-nix with host keys   | Host keys decrypt; one GPG key re-encrypts.      |
+| Post-quantum age keys     | Copied ciphertext stays safe from future attack. |
+| Host keys made on host    | No machine's private key is ever copied.         |
 | Stow with `--no-folding`  | Files sops writes to `~/.ssh` stay out of repo.  |
 
 ## Troubleshooting
@@ -126,6 +172,14 @@ Permission denied (publickey) while fetching nixos_secrets
 
 The private repo is fetched with your SSH key. Do not run
 `sudo nixos-rebuild`: use `make switch`, which passes `--sudo` instead.
+
+```text
+failed to load age identities
+```
+
+sops cannot find the admin key. Check that
+`~/.config/sops/age/admin.key.age` exists; restore it from the NAS or
+OneDrive if not.
 
 ```text
 Permission denied while stowing
