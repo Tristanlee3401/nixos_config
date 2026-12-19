@@ -3,10 +3,6 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    determinate = {
-      url = "github:DeterminateSystems/determinate";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -24,7 +20,6 @@
   outputs =
     {
       self,
-      determinate,
       nixpkgs,
       treefmt-nix,
       sops-nix,
@@ -48,7 +43,6 @@
             inherit inputs username stateVersion;
           };
           modules = [
-            determinate.nixosModules.default
             sops-nix.nixosModules.sops
             (./system/hosts + "/${host}")
           ];
