@@ -27,7 +27,7 @@ in
   # Runs backup-all once a day. Persistent catches up after the laptop
   # was asleep or off; ConditionACPower skips the run on battery.
   systemd.user.services.backup-all = {
-    description = "Back up home and the NAS mirror to OneDrive";
+    description = "Back up this laptop to OneDrive";
     restartIfChanged = false;
     path = with pkgs; [
       bash

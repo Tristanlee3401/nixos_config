@@ -1,19 +1,9 @@
 #!/usr/bin/env bash
 #
-# backup-all - refresh the NAS mirror and the home copy, then snapshot
-# both. A NAS that cannot be reached skips only its own snapshot.
+# backup-all - back up this laptop: the Nextcloud copy, then a restic
+# snapshot. The NAS is backed up separately.
 
 set -euo pipefail
 
-nas_ok=true
-server-backup || {
-	nas_ok=false
-	echo "server-backup failed: skipping the server snapshot." >&2
-}
-
 home-backup
-"$nas_ok" && restic-server-backup
 restic-backup
-
-# Report a partial run as failed, after the home backup is safe.
-"$nas_ok"
