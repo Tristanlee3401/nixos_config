@@ -23,6 +23,7 @@
     # Toolchains
     claude-code
     gcc
+    gh
     gnumake
     nodejs
   ];
