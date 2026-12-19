@@ -9,4 +9,5 @@
   ];
 
   networking.hostName = "vmtest";
+  system.stateVersion = stateVersion;
 }
