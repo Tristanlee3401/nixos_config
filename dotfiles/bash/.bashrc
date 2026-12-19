@@ -1,6 +1,4 @@
 export EDITOR="vim"
-GPG_TTY="$(tty)"
-export GPG_TTY
 export PATH="$HOME/.local/bin:$PATH"
 
 # Commands that should be applied only for interactive shells.
