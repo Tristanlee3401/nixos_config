@@ -31,7 +31,7 @@ readonly hardware_config_target="${host_dir}/hardware-configuration.nix"
 readonly dotfiles_dir="dotfiles"
 readonly git_identity="${repo_dir}/dotfiles/git/.config/git/config"
 
-readonly -a required_tools=(gh git sops ssh-to-age stow vim)
+readonly -a required_tools=(gh git sops ssh-to-age stow)
 
 # A fresh install may not have flakes enabled yet.
 export NIX_CONFIG="experimental-features = nix-command flakes"
@@ -114,52 +114,64 @@ host_age_key() {
 	ssh-to-age <"$host_ssh_public_key"
 }
 
-is_sops_recipient() {
+is_listed_recipient() {
 	grep -qF "$(host_age_key)" "$sops_config"
 }
 
+# secrets.yaml names every key it is encrypted for, so this host can
+# decrypt only once its key appears there.
+can_decrypt() {
+	grep -qF "$(host_age_key)" "$secrets_file"
+}
+
+# .sops.yaml has a single 'age: ' line; the key is appended to it.
+add_recipient() {
+	log "Adding this host's age key to .sops.yaml..."
+	sed -i "s|^\(\s*age: .*\)$|\1, $(host_age_key)|" "$sops_config"
+	is_listed_recipient || die "Could not add the key to $sops_config."
+}
+
+push_secrets() {
+	(
+		cd "$secrets_dir"
+		git add .sops.yaml secrets.yaml
+		git diff --cached --quiet || commit -m "$1"
+		git push
+	)
+}
+
 # Re-encrypting needs a key that can already decrypt: the GPG key on
-# this machine, or failing that, another machine that has it.
+# this machine, or failing that, another machine that has it. In that
+# case the new key is pushed first, so the other machine only pulls.
 reencrypt_secrets() {
+	log "Re-encrypting $secrets_file for this host..."
 	if (cd "$secrets_dir" && sops updatekeys -y secrets.yaml); then
-		(
-			cd "$secrets_dir"
-			git add .sops.yaml secrets.yaml
-			commit -m "Add ${host_name} age key"
-			git push
-		)
+		push_secrets "Add ${host_name} age key"
 		return
 	fi
 
-	echo
-	echo "Could not re-encrypt here (is your GPG key imported?)."
-	echo "On a machine that has it, pull ${secrets_repo}, add the key"
-	echo "above to .sops.yaml, run 'sops updatekeys secrets.yaml',"
-	echo "commit and push. Then press Enter here."
-	read -r
-	git -C "$secrets_dir" checkout -- .sops.yaml
+	push_secrets "List ${host_name} age key"
+	cat <<EOF
+
+Could not re-encrypt here (no GPG key). On a machine that has it, run:
+	
+	cd ~/nixos_secrets && git pull
+	sops updatekeys secrets.yaml
+	git commit -am "Re-encrypt for ${host_name}" && git push
+
+EOF
+	read -rp "Press Enter once that is pushed..."
 	git -C "$secrets_dir" pull --ff-only
 }
 
 # Checking the key up front, instead of inferring it from a failed switch,
 # means a failed switch always signals a real error.
 ensure_sops_recipient() {
-	is_sops_recipient && return
+	can_decrypt && return
 
-	log "This host is not a sops recipient yet. Its age key:"
-	echo
-	echo "    $(host_age_key)"
-	echo
-	echo "Add it to the 'age:' line in $sops_config,"
-	echo "comma-separated after the existing keys. Opening it now."
-	read -rp "Press Enter to edit..."
-	"${EDITOR:-vim}" "$sops_config"
-
-	is_sops_recipient || die "Age key not found in $sops_config."
-
-	log "Re-encrypting $secrets_file for the new key..."
+	is_listed_recipient || add_recipient
 	reencrypt_secrets
-	is_sops_recipient || die "Age key missing after pulling secrets."
+	can_decrypt || die "$secrets_file is still not encrypted for this host."
 }
 
 # The local clone stands in for the flake input: fetching it over SSH
