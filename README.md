@@ -18,6 +18,13 @@ settings, packages, groups and secrets. Removing its line from
 Secrets are not in this repo. They live in a private repo,
 `nixos_secrets`, which `flake.nix` fetches as an input.
 
+## Using this config
+
+Secrets come from a private repo, so this flake does not build as is.
+To adapt it: create your own `nixos_secrets` with a `secrets.yaml`
+holding the same keys, point the `secrets` input in `flake.nix` at
+it, and replace `username`, the hosts and the public keys with yours.
+
 ## Daily use
 
 ```bash
