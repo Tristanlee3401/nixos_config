@@ -22,7 +22,6 @@
   };
 
   sops.secrets = {
-    rclone_config = make_user_secret ".config/rclone/rclone.conf" "0600";
     restic_password = make_user_secret ".config/restic/password" "0400";
   };
 }
