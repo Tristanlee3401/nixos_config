@@ -12,7 +12,6 @@
     ./browsers.nix
     ./development.nix
     ./documents.nix
-    ./gpg.nix
     ./input-method.nix
     ./mail.nix
     ./media.nix

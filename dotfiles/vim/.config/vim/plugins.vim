@@ -1,4 +1,4 @@
-let s:plugin_dir = expand('~/nixos_config/dotfiles/vim/.config/vim/plugged')
+let s:plugin_dir = expand('~/.local/share/vim/plugged')
 
 function! s:ensure(repo)
 	let name = split(a:repo, '/')[-1]
