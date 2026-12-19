@@ -8,7 +8,7 @@ set -euo pipefail
 nas_ok=true
 server-backup || {
 	nas_ok=false
-	echo "NAS unreachable: skipping the server backup." >&2
+	echo "server-backup failed: skipping the server snapshot." >&2
 }
 
 home-backup
