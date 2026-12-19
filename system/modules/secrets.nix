@@ -16,7 +16,10 @@ in
   # Editing secrets.yaml and adding hosts to it (see bootstrap.sh).
   environment.systemPackages = [
     pkgs.age
-    pkgs.sops
+    (pkgs.writeShellScriptBin "sops" ''
+      export SOPS_AGE_KEY_CMD="''${SOPS_AGE_KEY_CMD:-age -d ${admin_key}}"
+      exec ${pkgs.sops}/bin/sops "$@"
+    '')
   ];
 
   # sops asks for the admin key's passphrase whenever it needs the key.
