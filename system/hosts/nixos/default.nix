@@ -7,4 +7,5 @@ _:
   ];
 
   networking.hostName = "nixos";
+  packetTracer.enable = true;
 }
