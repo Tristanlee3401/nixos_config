@@ -23,34 +23,4 @@ in
   };
 
   sops.secrets.restic_password = make_user_secret ".config/restic/password" "0400";
-
-  # Runs backup-all once a day. Persistent catches up after the laptop
-  # was asleep or off; ConditionACPower skips the run on battery.
-  systemd.user.services.backup-all = {
-    description = "Back up this laptop to OneDrive";
-    restartIfChanged = false;
-    path = with pkgs; [
-      bash
-      openssh
-      rclone
-      restic
-      rsync
-    ];
-    environment.RESTIC_PASSWORD_FILE = restic_password_file;
-    script = ''
-      export PATH="$HOME/.local/bin:$PATH"
-      exec backup-all
-    '';
-    serviceConfig.Type = "oneshot";
-    unitConfig.ConditionACPower = true;
-  };
-
-  systemd.user.timers.backup-all = {
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnCalendar = "daily";
-      Persistent = true;
-      RandomizedDelaySec = "1h";
-    };
-  };
 }

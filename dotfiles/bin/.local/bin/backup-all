@@ -1,9 +1,0 @@
-#!/usr/bin/env bash
-#
-# backup-all - back up this laptop: the Nextcloud copy, then a restic
-# snapshot. The NAS is backed up separately.
-
-set -euo pipefail
-
-home-backup
-restic-backup

@@ -14,6 +14,4 @@
     dataDir = config.users.users.${username}.home;
     openDefaultPorts = true;
   };
-
-  users.users.${username}.packages = [ pkgs.nextcloud-client ];
 }
