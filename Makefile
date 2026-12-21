@@ -24,7 +24,7 @@ secrets:
 	cd $(SECRETS_DIR) && \
 		{ sops secrets.yaml || [ $$? -eq $(SOPS_UNCHANGED) ]; }
 	cd $(SECRETS_DIR) && \
-		{ git diff --quiet || git commit -am "Update secrets"; } && \
+		{ git diff --quiet || git commit -am "Update: secrets"; } && \
 		git push
 	nix flake update secrets
 	$(SWITCH)

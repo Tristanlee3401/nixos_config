@@ -105,7 +105,7 @@ copy_hardware_config() {
 	cp "$hardware_config_source" "$hardware_config_target"
 	git add "$hardware_config_target"
 	git diff --cached --quiet ||
-		commit -m "Add ${host_name} hardware configuration"
+		commit -m "Add: ${host_name} hardware configuration"
 }
 
 # sops-nix decrypts with this machine's own post-quantum key, made here
@@ -157,18 +157,18 @@ reencrypt_secrets() {
 	log "Re-encrypting $secrets_file for this machine..."
 	if [[ -f "$admin_key" ]] &&
 		(cd "$secrets_dir" && sops updatekeys -y secrets.yaml); then
-		push_secrets "Add ${host_name} key"
+		push_secrets "Add: ${host_name} key"
 		return
 	fi
 
-	push_secrets "List ${host_name} key"
+	push_secrets "Add: ${host_name} key to .sops.yaml"
 	cat <<EOF
 
 Could not re-encrypt here (no admin key). On a machine that has it, run:
 
     cd ~/nixos_secrets && git pull
     sops updatekeys secrets.yaml
-    git commit -am "Re-encrypt for ${host_name}" && git push
+    git commit -am "Update: secrets re-encrypted for ${host_name}" && git push
 
 EOF
 	read -rp "Press Enter once that is pushed..."
