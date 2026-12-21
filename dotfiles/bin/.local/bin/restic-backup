@@ -25,13 +25,15 @@ readonly daily_snapshots=7
 readonly weekly_snapshots=4
 readonly monthly_snapshots=12
 
-# Rebuildable or disposable: caches, trash and nix-managed profiles.
+# Rebuildable or disposable (caches, trash, nix-managed profiles), and the
+# server mirror, which has its own repository.
 readonly -a home_excluded_paths=(
 	"$HOME/.cache"
 	"$HOME/.local/share/Trash"
 	"$HOME/.nix-profile"
 	"$HOME/.local/state/nix"
 	"$HOME/.local/share/vim/plugged"
+	"$server_mirror"
 )
 
 die() {
