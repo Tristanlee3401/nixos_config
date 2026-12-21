@@ -7,6 +7,5 @@ vim.pack.add({
 	"https://github.com/junegunn/fzf",
 	"https://github.com/junegunn/fzf.vim",
 	"https://github.com/lervag/vimtex",
-	"https://github.com/itchyny/lightline.vim",
 	"https://github.com/raimondi/delimitMate"
 })
