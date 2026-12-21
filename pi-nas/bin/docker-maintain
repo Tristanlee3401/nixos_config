@@ -40,32 +40,20 @@ report_docker_usage() {
 	docker system df 2>&1 | tee -a "$log_file"
 }
 
-prune_volumes() {
-	local volumes
+# Prunes one kind of docker object: volume or image.
+prune_dangling() {
+	local kind=$1
+	local dangling
 
-	volumes=$(docker volume ls -f dangling=true -q)
-	if [[ -z "$volumes" ]]; then
-		log "No dangling volumes to prune."
+	dangling=$(docker "$kind" ls -f dangling=true -q)
+	if [[ -z "$dangling" ]]; then
+		log "No dangling ${kind}s to prune."
 		return
 	fi
 
-	log "Pruning dangling volumes:"
-	echo "$volumes" | tee -a "$log_file"
-	docker volume prune -f 2>&1 | tee -a "$log_file"
-}
-
-prune_images() {
-	local images
-
-	images=$(docker images -f dangling=true -q)
-	if [[ -z "$images" ]]; then
-		log "No dangling images to prune."
-		return
-	fi
-
-	log "Pruning dangling images:"
-	echo "$images" | tee -a "$log_file"
-	docker image prune -f 2>&1 | tee -a "$log_file"
+	log "Pruning dangling ${kind}s:"
+	echo "$dangling" | tee -a "$log_file"
+	docker "$kind" prune -f 2>&1 | tee -a "$log_file"
 }
 
 main() {
@@ -80,8 +68,8 @@ main() {
 	log "--- docker system df ---"
 	report_docker_usage
 
-	prune_volumes
-	prune_images
+	prune_dangling volume
+	prune_dangling image
 
 	log "--- Post-prune docker system df ---"
 	report_docker_usage
