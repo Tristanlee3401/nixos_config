@@ -11,7 +11,6 @@
     calibre
     libreoffice
     pandoc
-    texlab
     texliveFull
     typora
     xournalpp
