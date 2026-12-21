@@ -2,9 +2,12 @@
 STOW_PACKAGES := $(notdir $(wildcard dotfiles/*))
 PACKET_TRACER := $(HOME)/Applications/CiscoPacketTracer_901_Ubuntu_64bit.deb
 SECRETS_DIR := $(HOME)/nixos_secrets
+SWITCH := nixos-rebuild switch --flake . --sudo
+# sops exits with this when the file was closed without changes.
+SOPS_UNCHANGED := 200
 
 switch:
-	nixos-rebuild switch --flake . --sudo
+	$(SWITCH)
 
 # Packet Tracer's .deb is not free to download; add it when present.
 update:
@@ -12,15 +15,19 @@ update:
 		nix-store --add-fixed sha256 "$(PACKET_TRACER)"; \
 	fi
 	nix flake update
-	nixos-rebuild switch --flake . --sudo
+	$(SWITCH)
 
 # Edit, push, then apply: an edit that is not pushed never reaches the
-# machine, since the flake fetches nixos_secrets from GitHub.
+# machine, since the flake fetches nixos_secrets from GitHub. Closing sops
+# without changes is not an error: the rest of the steps change nothing.
 secrets:
-	cd $(SECRETS_DIR) && sops secrets.yaml && \
-		git commit -am "Update secrets" && git push
+	cd $(SECRETS_DIR) && \
+		{ sops secrets.yaml || [ $$? -eq $(SOPS_UNCHANGED) ]; }
+	cd $(SECRETS_DIR) && \
+		{ git diff --quiet || git commit -am "Update secrets"; } && \
+		git push
 	nix flake update secrets
-	nixos-rebuild switch --flake . --sudo
+	$(SWITCH)
 
 fmt:
 	nix fmt
