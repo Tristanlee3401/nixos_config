@@ -1,56 +1,99 @@
-#!/bin/sh
+#!/usr/bin/env bash
+#
+# swaybar.sh - print one status line for swaybar, which runs it every
+# second.
+#
+# No set -e: sway stops running the script once it fails, so a field that
+# cannot be read must still leave a line printed.
 
-# Gather info
-b_curr=$(brightnessctl get)
-b_max=$(brightnessctl max)
-brightness=$((b_curr * 100 / b_max))
-capacity=$(cat /sys/class/power_supply/BAT0/capacity)
-status=$(cat /sys/class/power_supply/BAT0/status)
-datetime=$(date +'%A %Y-%m-%d %H:%M')
+set -uo pipefail
 
-if pgrep swayidle >/dev/null; then
-	idle_status="Idle: ON"
-else
-	idle_status="Idle: OFF"
-fi
+readonly battery="/sys/class/power_supply/BAT0"
+readonly low_battery_percent=20
 
-cache_file="/tmp/swaybar_disk_cache"
+# Disk usage changes slowly: read it at most this often.
+readonly disk_cache="${XDG_RUNTIME_DIR:-/tmp}/swaybar_disk"
+readonly disk_cache_seconds=30
+readonly bytes_per_gib=$((1024 ** 3))
 
-if [ ! -f "$cache_file" ] || [ $(($(date +%s) - $(stat -c %Y "$cache_file" 2>/dev/null || echo 0))) -gt 30 ]; then
-	df -B1 / | awk 'NR==2 {printf "%.1f/%.1fGiB", $3/1024^3, $2/1024^3}' >"$cache_file"
-fi
-storage=$(cat "$cache_file")
+idle() {
+	if pgrep -x swayidle >/dev/null; then
+		echo "Idle: ON"
+		return
+	fi
+	echo "Idle: OFF"
+}
 
-wifi=$(nmcli -t -f active,ssid dev wifi | grep '^yes' | cut -d: -f2)
+disk() {
+	local modified
+	local age
 
-volume_info=$(wpctl get-volume @DEFAULT_AUDIO_SINK@)
-if echo "$volume_info" | grep -q '\[MUTED\]'; then
-	volume_display="Vol: [MUTED]"
-else
-	volume=$(echo "$volume_info" | awk '{print int($2 * 100)}')
-	volume_display="Vol: ${volume}%"
-fi
+	modified=$(stat -c %Y "$disk_cache" 2>/dev/null || echo 0)
+	age=$(($(date +%s) - modified))
+	if ((age > disk_cache_seconds)); then
+		df -B1 / | awk -v gib="$bytes_per_gib" \
+			'NR==2 {printf "%.1f/%.1fGiB", $3/gib, $2/gib}' >"$disk_cache"
+	fi
+	echo "Disk: $(<"$disk_cache")"
+}
 
-mic_info=$(wpctl get-volume @DEFAULT_AUDIO_SOURCE@)
-if echo "$mic_info" | grep -q '\[MUTED\]'; then
-	mic_display="Mic: [MUTED]"
-else
-	mic_volume=$(echo "$mic_info" | awk '{print int($2 * 100)}')
-	mic_display="Mic: ${mic_volume}%"
-fi
+wifi() {
+	local network
 
-if [ "$status" = "Charging" ]; then
-	sign="↑"
-elif [ "$status" = "Discharging" ]; then
-	sign="↓"
-else
-	sign=""
-fi
+	network=$(nmcli -t -f active,ssid dev wifi | grep '^yes' | cut -d: -f2)
+	echo "Wi-Fi: ${network:-Disconnected}"
+}
 
-bat_display="Bat: ${sign}${capacity}%"
-if [ "$capacity" -lt 20 ] && [ "$status" = "Discharging" ]; then
-	seconds=$(date +%s)
-	[ $((seconds % 2)) -ne 0 ] && bat_display="Bat:     "
-fi
+# Prints "<label>: <volume>%", or "<label>: [MUTED]".
+volume() {
+	local label=$1
+	local device=$2
+	local info
 
-echo "$idle_status  Disk: $storage  Wi-Fi: ${wifi:-Disconnected}  $volume_display $mic_display  Bright: $brightness%  $bat_display  $datetime"
+	info=$(wpctl get-volume "$device")
+	if [[ $info == *"[MUTED]"* ]]; then
+		echo "$label: [MUTED]"
+		return
+	fi
+	echo "$label: $(awk '{print int($2 * 100)}' <<<"$info")%"
+}
+
+brightness() {
+	echo "Bright: $(($(brightnessctl get) * 100 / $(brightnessctl max)))%"
+}
+
+# Blinks when low and discharging: blank on every other second.
+battery() {
+	local capacity
+	local status
+	local sign=""
+
+	capacity=$(<"${battery}/capacity")
+	status=$(<"${battery}/status")
+
+	case "$status" in
+	Charging) sign="↑" ;;
+	Discharging) sign="↓" ;;
+	esac
+
+	if [[ $status == Discharging ]] &&
+		((capacity < low_battery_percent && $(date +%s) % 2)); then
+		echo "Bat:     "
+		return
+	fi
+	echo "Bat: ${sign}${capacity}%"
+}
+
+main() {
+	printf '%s  %s  %s  %s %s  %s  %s  %s\n' \
+		"$(idle)" \
+		"$(disk)" \
+		"$(wifi)" \
+		"$(volume Vol @DEFAULT_AUDIO_SINK@)" \
+		"$(volume Mic @DEFAULT_AUDIO_SOURCE@)" \
+		"$(brightness)" \
+		"$(battery)" \
+		"$(date +'%A %Y-%m-%d %H:%M')"
+}
+
+main

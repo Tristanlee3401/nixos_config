@@ -16,9 +16,10 @@ set $menu wmenu-run \
 
 output * bg #000000 solid_color
 
-bindswitch --reload --locked lid:on exec ~/.config/sway/scripts/lid.sh
-bindswitch --locked lid:off output eDP-1 enable
-bindsym $mod+Shift+d output eDP-1 toggle
+set $laptop_output eDP-1
+bindswitch --reload --locked lid:on exec ~/.config/sway/scripts/lid.sh $laptop_output
+bindswitch --locked lid:off output $laptop_output enable
+bindsym $mod+Shift+d output $laptop_output toggle
 
 input type:touchpad {
         dwt enabled
