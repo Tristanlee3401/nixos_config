@@ -1,4 +1,5 @@
-.PHONY: switch update secrets pi-nas format check clean stow unstow restow
+.PHONY: switch update secrets pi-nas macmini format check clean stow unstow \
+	restow
 STOW_PACKAGES := $(notdir $(wildcard dotfiles/*))
 PACKET_TRACER := $(HOME)/Applications/CiscoPacketTracer_901_Ubuntu_64bit.deb
 SECRETS_DIR := $(HOME)/nixos_secrets
@@ -6,6 +7,7 @@ SWITCH := nixos-rebuild switch --flake . --sudo
 # sops exits with this when the file was closed without changes.
 SOPS_UNCHANGED := 200
 PI_NAS := pi-nas
+MACMINI := macmini
 # On pi-nas only rsync runs under sudo without a password; files it
 # writes there are owned by root.
 PI_NAS_RSYNC := rsync --perms --rsync-path="sudo rsync"
@@ -45,6 +47,11 @@ pi-nas:
 	ssh -t $(PI_NAS) "sudo systemctl daemon-reload && \
 		sudo systemctl enable --now docker-maintain.timer"
 	rsync --perms --chmod=F644 pi-nas/bashrc $(PI_NAS):.bashrc
+
+# The Mac mini is not NixOS either: copy its zsh files over.
+macmini:
+	rsync --perms --chmod=F644 macmini/zshrc $(MACMINI):.zshrc
+	rsync --perms --chmod=F644 macmini/zprofile $(MACMINI):.zprofile
 
 format:
 	nix fmt

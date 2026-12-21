@@ -4,12 +4,13 @@ Declarative NixOS configuration, with dotfiles managed by GNU Stow.
 
 ## Layout
 
-| Path             | Holds                                     | Applied by    |
-| ---------------- | ----------------------------------------- | ------------- |
-| `system/modules` | System state: one module per feature      | `make switch` |
-| `system/hosts`   | Per-machine settings and hardware config  | `make switch` |
-| `dotfiles`       | Configs and scripts, one package per app  | `make stow`   |
-| `pi-nas`         | NAS (not NixOS): script, timer and bashrc | `make pi-nas` |
+| Path             | Holds                                    | Applied by     |
+| ---------------- | ---------------------------------------- | -------------- |
+| `system/modules` | System state: one module per feature     | `make switch`  |
+| `system/hosts`   | Per-machine settings and hardware config | `make switch`  |
+| `dotfiles`       | Configs and scripts, one package per app | `make stow`    |
+| `pi-nas`         | NAS (not NixOS): script, timer, bashrc   | `make pi-nas`  |
+| `macmini`        | Mac mini: zsh startup files              | `make macmini` |
 
 Each module holds everything its feature needs: settings, packages,
 groups and secrets. Removing its line from `default.nix` removes exactly
@@ -27,6 +28,7 @@ make switch     # apply system changes
 make update     # update flake inputs, then switch
 make secrets    # edit secrets, push, then switch
 make pi-nas     # install the NAS script, timer and bashrc
+make macmini    # install the Mac mini's zsh files
 make format     # format Nix and shell files
 make check      # check formatting and evaluate the flake
 make stow       # link dotfiles into ~

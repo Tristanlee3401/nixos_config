@@ -1,0 +1,13 @@
+# The Mac mini's ~/.zshrc, installed by make macmini.
+
+autoload -Uz compinit && compinit
+
+alias -- ..='cd ..'
+alias -- ls='ls -ap --color=never'
+
+cd() {
+	builtin cd "$@" &&
+		ls
+}
+
+source <(fzf --zsh)
