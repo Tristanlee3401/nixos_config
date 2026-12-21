@@ -34,5 +34,5 @@
     ../../dotfiles/ssh/.ssh/macmini.pub
   ];
 
-  sops.secrets.ssh_nixos_private = make_user_secret ".ssh/nixos" "0600";
+  sops.secrets.ssh_nixos_private_key = make_user_secret ".ssh/nixos" "0600";
 }
