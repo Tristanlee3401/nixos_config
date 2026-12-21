@@ -1,6 +1,6 @@
 # Minimal host for testing bootstrap.sh in a VM.
 {
-  stateVersion,
+  state_version,
   ...
 }:
 
@@ -15,5 +15,5 @@
   ];
 
   networking.hostName = "vmtest";
-  system.stateVersion = stateVersion;
+  system.stateVersion = state_version;
 }

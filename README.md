@@ -83,7 +83,7 @@ services for a consistent copy.
 
 1. Install NixOS by following the official manual.
 2. On an existing machine, create `system/hosts/<host>/default.nix`,
-   add `nixosConfigurations.<host> = mkHost "<host>";` to `flake.nix`,
+   add `nixosConfigurations.<host> = make_host "<host>";` to `flake.nix`,
    then commit and push.
 3. On the new machine:
 
@@ -126,7 +126,7 @@ git. Run `git add` on new files.
 
 Packet Tracer is not free to download, so it is off by default. Put
 its `.deb` in `~/Applications`, run `make update`, then set
-`packetTracer.enable = true;` in the host.
+`packet_tracer.enable = true;` in the host.
 
 ## License
 

@@ -27,19 +27,16 @@
     }@inputs:
     let
       username = "tristan";
-      stateVersion = "26.05";
-      eachSystem = nixpkgs.lib.genAttrs [
-        "x86_64-linux"
-      ];
-      pkgsFor = system: nixpkgs.legacyPackages.${system};
-      inherit (treefmt-nix.lib) evalModule;
-      treefmtFor = system: evalModule (pkgsFor system) ./treefmt.nix;
-      mkHost =
+      state_version = "26.05";
+      system = "x86_64-linux";
+      pkgs = nixpkgs.legacyPackages.${system};
+      treefmt = treefmt-nix.lib.evalModule pkgs ./treefmt.nix;
+      make_host =
         host:
         nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
+          inherit system;
           specialArgs = {
-            inherit inputs username stateVersion;
+            inherit inputs username state_version;
           };
           modules = [
             sops-nix.nixosModules.sops
@@ -48,13 +45,11 @@
         };
     in
     {
-      formatter = eachSystem (system: (treefmtFor system).config.build.wrapper);
+      formatter.${system} = treefmt.config.build.wrapper;
 
-      checks = eachSystem (system: {
-        formatting = (treefmtFor system).config.build.check self;
-      });
+      checks.${system}.formatting = treefmt.config.build.check self;
 
-      nixosConfigurations.nixos = mkHost "nixos";
-      nixosConfigurations.vmtest = mkHost "vmtest";
+      nixosConfigurations.nixos = make_host "nixos";
+      nixosConfigurations.vmtest = make_host "vmtest";
     };
 }

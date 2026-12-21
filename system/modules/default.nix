@@ -1,5 +1,7 @@
+# Every feature module, for a full desktop. A minimal host imports only
+# the modules it needs instead (see vmtest).
 {
-  stateVersion,
+  state_version,
   ...
 }:
 
@@ -30,5 +32,5 @@
     ./virtualisation.nix
   ];
 
-  system.stateVersion = stateVersion;
+  system.stateVersion = state_version;
 }

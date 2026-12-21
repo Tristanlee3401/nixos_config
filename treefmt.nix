@@ -1,3 +1,11 @@
+let
+  shell_scripts = [
+    "bootstrap.sh"
+    "dotfiles/bin/*"
+    "dotfiles/sway/.config/sway/scripts/*"
+    "hosts/pi-nas/bin/*"
+  ];
+in
 {
   projectRootFile = "flake.nix";
   programs = {
@@ -14,18 +22,8 @@
     ];
 
     formatter = {
-      shellcheck.includes = [
-        "dotfiles/bin/*"
-        "hosts/pi-nas/bin/*"
-        "bootstrap.sh"
-        "dotfiles/sway/.config/sway/scripts/*"
-      ];
-      shfmt.includes = [
-        "dotfiles/bin/*"
-        "hosts/pi-nas/bin/*"
-        "bootstrap.sh"
-        "dotfiles/sway/.config/sway/scripts/*"
-      ];
+      shellcheck.includes = shell_scripts;
+      shfmt.includes = shell_scripts;
       nixfmt.options = [
         "--width=80"
       ];
