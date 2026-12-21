@@ -57,10 +57,10 @@ may log in. Logins are key-only, without root, and only over Tailscale.
 
 ## Backups
 
-A daily user timer (`backup-all`) copies `~/Documents` into Nextcloud
-and takes a restic snapshot of `~` on OneDrive. It catches up after
-sleep and runs only on AC power. The NAS is backed up by hand with
-`server-backup && restic-server-backup`, since it stops its services.
+Backups run by hand; nothing is scheduled. `restic-backup` takes a
+restic snapshot of `~` on OneDrive and thins out old snapshots. The NAS
+is backed up with `server-backup && restic-server-backup`, since it
+stops its services.
 
 ## Recovery
 

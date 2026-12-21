@@ -1,5 +1,5 @@
-# Backups: the tools the scripts in dotfiles/bin use, the restic password,
-# and a daily timer that runs backup-all.
+# Backups: the tools the scripts in dotfiles/bin use, and the restic
+# password. Backups run by hand; nothing is scheduled.
 {
   config,
   make_user_secret,

@@ -1,7 +1,6 @@
-# Continuous file sync: Syncthing between devices, Nextcloud with the NAS.
+# Continuous file sync between devices with Syncthing.
 {
   config,
-  pkgs,
   username,
   ...
 }:
