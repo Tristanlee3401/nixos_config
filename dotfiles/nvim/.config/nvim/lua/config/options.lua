@@ -1,7 +1,14 @@
--- Options are automatically loaded before lazy.nvim startup
--- Default options that are always set: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/options.lua
--- Add any additional options here
+--[[
+ * Filetype detection, syntax, commenting (gc) and swap files kept in
+ * ~/.local/state are nvim defaults, so vim's lines for them are not needed.
+--]]
+local tab_width = 8
+
 vim.opt.background = "dark"
-vim.opt.tabstop = 8
-vim.opt.shiftwidth = 8
-vim.g.have_nerd_font = false
+vim.opt.number = true
+vim.opt.relativenumber = true
+vim.opt.shiftwidth = tab_width
+vim.opt.softtabstop = tab_width
+vim.opt.tabstop = tab_width
+vim.opt.smartindent = true
+vim.opt.clipboard = "unnamedplus"

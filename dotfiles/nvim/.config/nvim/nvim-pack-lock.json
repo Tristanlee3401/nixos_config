@@ -1,0 +1,28 @@
+{
+  "plugins": {
+    "delimitMate": {
+      "rev": "becbd2d353a2366171852387288ebb4b33a02487",
+      "src": "https://github.com/raimondi/delimitMate"
+    },
+    "fzf": {
+      "rev": "9438a918fbdefe05b1ead1fcfe598d906c3011f1",
+      "src": "https://github.com/junegunn/fzf"
+    },
+    "fzf.vim": {
+      "rev": "fe5f1fd45418c1a4d905f44a59357008058cc789",
+      "src": "https://github.com/junegunn/fzf.vim"
+    },
+    "lightline.vim": {
+      "rev": "255f61db1a4cc36ee11eb479261d6bc471ed0819",
+      "src": "https://github.com/itchyny/lightline.vim"
+    },
+    "tokyonight-vim": {
+      "rev": "4e82e0f0452a6ce8f387828ec71013015515035a",
+      "src": "https://github.com/ghifarit53/tokyonight-vim"
+    },
+    "vimtex": {
+      "rev": "daf575db25140aea53506dd4df4bb184d267f509",
+      "src": "https://github.com/lervag/vimtex"
+    }
+  }
+}
