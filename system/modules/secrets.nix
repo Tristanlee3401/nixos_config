@@ -13,7 +13,9 @@ let
   admin_key = "${home_dir}/.config/sops/age/admin.key.age";
 in
 {
-  # Editing secrets.yaml and adding hosts to it (see bootstrap.sh).
+  # Editing secrets.yaml and adding hosts to it (see bootstrap.sh). sops
+  # asks for the admin key's passphrase whenever it needs the key, unless
+  # SOPS_AGE_KEY_CMD already names another.
   environment.systemPackages = [
     pkgs.age
     (pkgs.writeShellScriptBin "sops" ''
@@ -21,9 +23,6 @@ in
       exec ${pkgs.sops}/bin/sops "$@"
     '')
   ];
-
-  # sops asks for the admin key's passphrase whenever it needs the key.
-  environment.sessionVariables.SOPS_AGE_KEY_CMD = "age -d ${admin_key}";
 
   sops = {
     defaultSopsFile = "${inputs.secrets}/secrets.yaml";
