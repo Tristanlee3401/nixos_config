@@ -11,7 +11,8 @@ shopt -s extglob
 shopt -s globstar
 shopt -s checkjobs
 
-PS1='[\u@\h : \d, \A \w]\$'
+# Hostname with timestamp
+# PS1='[\u@\h : \d, \A \w]\$'
 
 alias -- ..='cd ..'
 alias -- bud6='bluetoothctl -- power on && bluetoothctl -- connect 00:BB:43:93:3F:1A'
