@@ -1,9 +1,9 @@
-# Swap file; hibernation (see toggle_idle) also writes RAM into it.
+# Swap file; hibernation (see toggle-idle) also writes RAM into it.
 {
   swapDevices = [
     {
       device = "/var/lib/swapfile";
-      #MiB. Must be at least the size of RAM for hibernation to fit.
+      # MiB. Must be at least the size of RAM for hibernation to fit.
       size = 15 * 1024;
     }
   ];

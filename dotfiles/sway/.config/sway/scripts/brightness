@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+#
+# brightness - step the screen brightness up or down. Below one step it
+# goes through the dimmest level and off, which a plain step would skip.
+#
+# Usage: brightness up|down
+
+set -euo pipefail
+
+readonly usage="usage: brightness up|down"
+readonly direction="${1:?$usage}"
+
+readonly step_percent=5
+readonly dimmest_percent=1
+
+die() {
+	echo "ERROR: $*" >&2
+	exit 1
+}
+
+percent() {
+	echo $(($(brightnessctl get) * 100 / $(brightnessctl max)))
+}
+
+up() {
+	local current
+
+	current=$(percent)
+	if ((current == 0)); then
+		brightnessctl -q set "${dimmest_percent}%"
+		return
+	fi
+	if ((current < step_percent)); then
+		brightnessctl -q set "${step_percent}%"
+		return
+	fi
+	brightnessctl -q set "${step_percent}%+"
+}
+
+down() {
+	local current
+
+	current=$(percent)
+	if ((current > step_percent)); then
+		brightnessctl -q set "${step_percent}%-"
+		return
+	fi
+	if ((current > dimmest_percent)); then
+		brightnessctl -q set "${dimmest_percent}%"
+		return
+	fi
+	brightnessctl -q set 0%
+}
+
+main() {
+	case "$direction" in
+	up) up ;;
+	down) down ;;
+	*) die "$usage" ;;
+	esac
+}
+
+main

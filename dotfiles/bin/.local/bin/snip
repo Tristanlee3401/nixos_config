@@ -12,9 +12,9 @@ readonly snippets_file="${XDG_CONFIG_HOME:-$HOME/.config}/snippets/snippets"
 # The same look as the launcher in the sway config.
 readonly -a menu_options=(
 	-p snip
-	-N '#000000' -n '#FFFFFF'
-	-M '#000000' -m '#FFFFFF'
-	-S '#FFFFFF' -s '#000000'
+	-N '#000000' -n '#ffffff'
+	-M '#000000' -m '#ffffff'
+	-S '#ffffff' -s '#000000'
 	-f 'monospace 12'
 )
 

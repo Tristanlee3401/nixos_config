@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# toggle_idle - turn hibernating after an idle hour on or off, or print
+# toggle-idle - turn hibernating after an idle hour on or off, or print
 # whether it is on. The bar shows it.
 #
-# Usage: toggle_idle [status]
+# Usage: toggle-idle [status]
 #
 # Only its own swayidle is touched: the sway config runs another, which
 # locks the screen and must keep running.

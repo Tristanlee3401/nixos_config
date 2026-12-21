@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+#
+# screenshot - save a screenshot of the focused output, or of an area
+# picked with the mouse, to ~/Pictures and copy it to the clipboard.
+#
+# Usage: screenshot output|area
+
+set -euo pipefail
+
+readonly usage="usage: screenshot output|area"
+readonly target="${1:?$usage}"
+
+readonly pictures_dir="$HOME/Pictures"
+
+die() {
+	echo "ERROR: $*" >&2
+	exit 1
+}
+
+main() {
+	local file
+
+	case "$target" in
+	output | area) ;;
+	*) die "$usage" ;;
+	esac
+
+	file="${pictures_dir}/screenshot_$(date +%Y-%m-%d-%H%M%S).png"
+	grimshot save "$target" "$file"
+	wl-copy <"$file"
+}
+
+main

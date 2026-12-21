@@ -8,16 +8,17 @@ set $up k
 set $right l
 set $term foot
 set $browser firefox
+set $scripts ~/.config/sway/scripts
 set $menu wmenu-run \
-	-N '#000000' -n '#FFFFFF' \
-	-M '#000000' -m '#FFFFFF' \
-	-S '#FFFFFF' -s '#000000' \
+	-N '#000000' -n '#ffffff' \
+	-M '#000000' -m '#ffffff' \
+	-S '#ffffff' -s '#000000' \
 	-f 'monospace 12'
 
 output * bg #000000 solid_color
 
 set $laptop_output eDP-1
-bindswitch --reload --locked lid:on exec ~/.config/sway/scripts/lid $laptop_output
+bindswitch --reload --locked lid:on exec $scripts/lid $laptop_output
 bindswitch --locked lid:off output $laptop_output enable
 bindsym $mod+Shift+d output $laptop_output toggle
 
@@ -45,7 +46,7 @@ bar {
 	position top
 	font monospace 12
 
-	status_command while ~/.config/sway/scripts/swaybar; do sleep 1; done
+	status_command while $scripts/swaybar; do sleep 1; done
 
 	colors {
 		statusline #ffffff
@@ -60,24 +61,26 @@ bar {
 
 exec fcitx5 -d
 
-# Lock after 10 idle minutes, and before sleep or hibernation (lid, alt+h,
-# alt+s). Always on: toggle_idle runs its own swayidle, for hibernating.
+# Lock after 10 idle minutes, and before sleep or hibernation (lid, Alt+h,
+# Alt+s). Always on: toggle-idle runs its own swayidle, for hibernating.
 set $lock swaylock -f
 set $lock_idle_seconds 600
 exec swayidle -w timeout $lock_idle_seconds '$lock' before-sleep '$lock'
 
 bindsym $mod+b exec $browser
-bindsym ctrl+shift+p exec $browser --private-window
+bindsym Ctrl+Shift+p exec $browser --private-window
 
 bindsym $mod+Return exec $term
 bindsym $mod+c exec snip
 bindsym $mod+d exec $menu
-bindsym $mod+i exec ~/.config/sway/scripts/toggle_idle
+bindsym $mod+i exec $scripts/toggle-idle
 bindsym $mod+m exec $term -e aerc
 bindsym $mod+n exec $term -e vim
-bindsym alt+h exec systemctl hibernate
-bindsym alt+s exec systemctl hybrid-sleep
-bindsym $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
+bindsym Alt+h exec systemctl hibernate
+bindsym Alt+s exec systemctl hybrid-sleep
+bindsym $mod+Shift+e exec swaynag -t warning \
+	-m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' \
+	-B 'Yes, exit sway' 'swaymsg exit'
 
 bindsym $mod+a focus parent
 bindsym $mod+space focus mode_toggle
@@ -120,7 +123,6 @@ bindsym $mod+f fullscreen
 
 bindsym $mod+Shift+space floating toggle
 
-
 mode "resize" {
 	bindsym $left resize shrink width 10px
 	bindsym $down resize grow height 10px
@@ -133,49 +135,20 @@ mode "resize" {
 bindsym $mod+r mode "resize"
 
 # Volume and mute keys.
-bindsym --locked XF86AudioMute exec pactl set-sink-mute \@DEFAULT_SINK@ toggle
-bindsym --locked XF86AudioLowerVolume exec pactl set-sink-volume \@DEFAULT_SINK@ -5%
-bindsym --locked XF86AudioRaiseVolume exec pactl set-sink-volume \@DEFAULT_SINK@ +5%
-bindsym --locked XF86AudioMicMute exec pactl set-source-mute \@DEFAULT_SOURCE@ toggle
+set $volume_step 5%
+bindsym --locked XF86AudioMute \
+	exec wpctl set-mute \@DEFAULT_AUDIO_SINK@ toggle
+bindsym --locked XF86AudioLowerVolume \
+	exec wpctl set-volume \@DEFAULT_AUDIO_SINK@ $volume_step-
+bindsym --locked XF86AudioRaiseVolume \
+	exec wpctl set-volume \@DEFAULT_AUDIO_SINK@ $volume_step+
+bindsym --locked XF86AudioMicMute \
+	exec wpctl set-mute \@DEFAULT_AUDIO_SOURCE@ toggle
 
-# Media keys: off, since the Dell keyboard has none and playerctl is not
-# installed. On a keyboard that has them, add playerctl to
-# system/modules/media.nix and uncomment these.
-# bindsym --locked XF86AudioPlay exec playerctl play-pause
-# bindsym --locked XF86AudioPause exec playerctl play-pause
-# bindsym --locked XF86AudioPrev exec playerctl previous
-# bindsym --locked XF86AudioNext exec playerctl next
-# bindsym --locked XF86AudioStop exec playerctl stop
+bindsym --locked XF86MonBrightnessDown exec $scripts/brightness down
+bindsym --locked XF86MonBrightnessUp exec $scripts/brightness up
 
-bindsym --locked XF86MonBrightnessDown exec sh -c '\
-	CURRENT=$(brightnessctl get) && \
-	MAX=$(brightnessctl max) && \
-	PCT=$((CURRENT * 100 / MAX)) && \
-	if [ "$PCT" -gt 5 ]; \
-		then brightnessctl -q set 5%-; \
-	elif [ "$PCT" -gt 1 ]; \
-		then brightnessctl -q set 1%; \
-	else brightnessctl -q set 0%; \
-	fi'
-bindsym --locked XF86MonBrightnessUp exec sh -c '\
-	CURRENT=$(brightnessctl get) && \
-	MAX=$(brightnessctl max) && \
-	PCT=$((CURRENT * 100 / MAX)) && \
-	if [ "$PCT" -eq 0 ]; \
-		then brightnessctl -q set 1%; \
-	elif [ "$PCT" -lt 5 ]; \
-		then brightnessctl -q set 5%; \
-	else brightnessctl -q set 5%+; \
-	fi'
-
-bindsym Print exec sh -c '\
-	FILE=~/Pictures/screenshot_$(date +"%Y-%m-%d-%H%M%S").png && \
-	grimshot save output "$FILE" && \
-	wl-copy < "$FILE"'
-
-bindsym Ctrl+Print exec sh -c ' \
-	FILE=~/Pictures/screenshot_$(date +"%Y-%m-%d-%H%M%S").png && \
-	grimshot save area "$FILE" && \
-	wl-copy < "$FILE"'
+bindsym Print exec $scripts/screenshot output
+bindsym Ctrl+Print exec $scripts/screenshot area
 
 include /etc/sway/config.d/*

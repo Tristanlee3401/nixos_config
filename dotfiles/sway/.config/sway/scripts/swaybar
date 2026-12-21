@@ -17,7 +17,7 @@ readonly disk_cache_seconds=30
 readonly bytes_per_gib=$((1024 ** 3))
 
 idle() {
-	echo "Idle: $("$(dirname "$0")/toggle_idle" status)"
+	echo "Idle: $("$(dirname "$0")/toggle-idle" status)"
 }
 
 disk() {

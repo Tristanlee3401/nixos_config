@@ -14,8 +14,7 @@
     # terminal.nix, and grimshot brings its own grim.
     extraPackages = with pkgs; [
       brightnessctl # brightness keys and the bar
-      pulseaudio # pactl, for the volume keys
-      swayidle # locking, and toggle_idle
+      swayidle # locking, and toggle-idle
       swaylock # the screen locker
       wmenu # the launcher and snip
     ];
