@@ -2,11 +2,14 @@
 #
 # diary-publish - add suggested links to a diary entry, rebuild the site,
 # and push it.
+#
+# Usage: diary-publish <site dir> <date>
 
 set -euo pipefail
 
-readonly site_dir="$HOME/Projects/html/tristanlee.net"
-readonly entry_date=$1
+readonly usage="usage: diary-publish <site dir> <date>"
+readonly site_dir="${1:?$usage}"
+readonly entry_date="${2:?$usage}"
 
 # Runs in its own terminal: keep it open so the result, or the error,
 # can be read before it closes.

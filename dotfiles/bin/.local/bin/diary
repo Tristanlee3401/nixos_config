@@ -15,7 +15,7 @@ create_entry() {
 	printf -- '---\ndate: %s\ntags: diary\n---\n' "$today" >"$entry_file"
 }
 
-# Front matter and blank linkes alone mean nothing was written.
+# Front matter and blank lines alone mean nothing was written.
 has_content() {
 	grep -qvE '^(---|date:|tags:|$)' "$entry_file"
 }
@@ -27,7 +27,7 @@ main() {
 
 	has_content || exit 0
 
-	foot -e diary-publish "$today"
+	foot -e diary-publish "$site_dir" "$today"
 }
 
 main

@@ -1,12 +1,33 @@
 #!/usr/bin/env bash
-# Pick a snippet from a menu and copy its text to the clipboard.
+#
+# snip - pick a text snippet from a menu and copy it to the clipboard.
+#
+# Each line of the snippets file is "<label> | <text>". {{date}} in the
+# text becomes today's date.
 
-file="${XDG_CONFIG_HOME:-$HOME/.config}/snippets/snippets"
-pick=$(wmenu -p snip \
-	-N '#000000' -n '#FFFFFF' \
-	-M '#000000' -m '#FFFFFF' \
-	-S '#FFFFFF' -s '#000000' \
-	-f 'monospace 12' <"$file") || exit 0
-text=${pick#* | }
-text=${text//\{\{date\}\}/$(date +%F)}
-printf '%s' "$text" | wl-copy
+set -euo pipefail
+
+readonly snippets_file="${XDG_CONFIG_HOME:-$HOME/.config}/snippets/snippets"
+
+# The same look as the launcher in the sway config.
+readonly -a menu_options=(
+	-p snip
+	-N '#000000' -n '#FFFFFF'
+	-M '#000000' -m '#FFFFFF'
+	-S '#FFFFFF' -s '#000000'
+	-f 'monospace 12'
+)
+
+main() {
+	local pick
+	local text
+
+	# Closing the menu without picking is not an error.
+	pick=$(wmenu "${menu_options[@]}" <"$snippets_file") || return 0
+
+	text=${pick#* | }
+	text=${text//\{\{date\}\}/$(date +%F)}
+	printf '%s' "$text" | wl-copy
+}
+
+main
