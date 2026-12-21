@@ -25,9 +25,5 @@ cd() {
                 ls -ap --color=never
 }
 
-if [[ ! -v BASH_COMPLETION_VERSINFO ]]; then
-        . "/nix/store/ddx31zimy1garpjwvwy800l5kxf0jms9-bash-completion-2.18.0/etc/profile.d/bash_completion.sh"
-fi
-
 eval "$(direnv hook bash)"
 eval "$(fzf --bash)"
