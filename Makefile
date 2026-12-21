@@ -8,6 +8,8 @@ SWITCH := nixos-rebuild switch --flake . --sudo
 SOPS_UNCHANGED := 200
 PI_NAS := pi-nas
 MACMINI := macmini
+# Public keys of the devices that may log in over OpenSSH.
+PUBLIC_KEYS := dotfiles/ssh/.ssh
 # On pi-nas only rsync runs under sudo without a password; files it
 # writes there are owned by root.
 PI_NAS_RSYNC := rsync --perms --rsync-path="sudo rsync"
@@ -35,8 +37,10 @@ secrets:
 	nix flake update secrets
 	$(SWITCH)
 
-# pi-nas is not NixOS: copy its script, timer and bashrc over, then load
-# the timer. The bashrc is the user's own, so it skips sudo.
+# pi-nas is not NixOS: copy its script, timer, bashrc, sshd rule and
+# authorized keys over, then load them. The bashrc and keys are the user's
+# own, so they skip sudo. sshd is checked before it reloads, so a bad rule
+# never locks out the LAN fallback.
 pi-nas:
 	$(PI_NAS_RSYNC) --chmod=F755 pi-nas/bin/docker-maintain \
 		$(PI_NAS):/usr/local/bin/
@@ -44,14 +48,24 @@ pi-nas:
 		pi-nas/systemd/docker-maintain.service \
 		pi-nas/systemd/docker-maintain.timer \
 		$(PI_NAS):/etc/systemd/system/
-	ssh -t $(PI_NAS) "sudo systemctl daemon-reload && \
-		sudo systemctl enable --now docker-maintain.timer"
+	$(PI_NAS_RSYNC) --chmod=F644 pi-nas/sshd/lan_only.conf \
+		$(PI_NAS):/etc/ssh/sshd_config.d/
 	rsync --perms --chmod=F644 pi-nas/bashrc $(PI_NAS):.bashrc
+	cat $(PUBLIC_KEYS)/nixos.pub $(PUBLIC_KEYS)/macmini.pub \
+		$(PUBLIC_KEYS)/iphone.pub | \
+		ssh $(PI_NAS) "umask 077 && cat >.ssh/authorized_keys"
+	ssh -t $(PI_NAS) "sudo systemctl daemon-reload && \
+		sudo systemctl enable --now docker-maintain.timer && \
+		sudo tailscale set --ssh && \
+		sudo sshd -t && sudo systemctl reload ssh"
 
-# The Mac mini is not NixOS either: copy its zsh files over.
+# The Mac mini is not NixOS either: copy its zsh files over, and let nixos
+# and the iPhone (Termius) log in through macOS Remote Login.
 macmini:
 	rsync --perms --chmod=F644 macmini/zshrc $(MACMINI):.zshrc
 	rsync --perms --chmod=F644 macmini/zprofile $(MACMINI):.zprofile
+	cat $(PUBLIC_KEYS)/nixos.pub $(PUBLIC_KEYS)/iphone.pub | \
+		ssh $(MACMINI) "umask 077 && cat >.ssh/authorized_keys"
 
 format:
 	nix fmt

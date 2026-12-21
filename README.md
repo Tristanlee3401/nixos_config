@@ -9,8 +9,8 @@ Declarative NixOS configuration, with dotfiles managed by GNU Stow.
 | `system/modules` | System state: one module per feature     | `make switch`  |
 | `system/hosts`   | Per-machine settings and hardware config | `make switch`  |
 | `dotfiles`       | Configs and scripts, one package per app | `make stow`    |
-| `pi-nas`         | NAS (not NixOS): script, timer, bashrc   | `make pi-nas`  |
-| `macmini`        | Mac mini: zsh startup files              | `make macmini` |
+| `pi-nas`         | NAS (not NixOS): scripts, shell, sshd    | `make pi-nas`  |
+| `macmini`        | Mac mini: zsh files and SSH logins       | `make macmini` |
 
 Each module holds everything its feature needs: settings, packages,
 groups and secrets. Removing its line from `default.nix` removes exactly
@@ -27,8 +27,8 @@ input, so this flake does not build as is. To adapt it, create your own
 make switch     # apply system changes
 make update     # update flake inputs, then switch
 make secrets    # edit secrets, push, then switch
-make pi-nas     # install the NAS script, timer and bashrc
-make macmini    # install the Mac mini's zsh files
+make pi-nas     # install the NAS scripts, shell and sshd rule
+make macmini    # install the Mac mini's zsh files and SSH keys
 make format     # format Nix and shell files
 make check      # check formatting and evaluate the flake
 make stow       # link dotfiles into ~
@@ -54,9 +54,17 @@ with the same admin key and pushed to the private `passage_store` repo.
 
 ## SSH
 
-One ED25519 key per device, made on that device. Public keys live in
-`dotfiles/ssh/.ssh/<device>.pub`; `system/modules/ssh.nix` lists which
-may log in. Logins are key-only, without root, and only over Tailscale.
+Logins into nixos and pi-nas go through Tailscale SSH: the tailnet policy
+file decides who may log in, and only `tag:admin` devices (nixos, the Mac
+mini, the iPhone) may, as `tristan`. Set the policy and tags in the
+Tailscale admin console before `make switch` or `make pi-nas` turn it on.
+
+OpenSSH stays where Tailscale SSH cannot: the Mac mini (Tailscale.app
+cannot serve it; macOS Remote Login instead), GitHub, and pi-nas's
+fallback on the home LAN (`ssh pi-nas.local`) for when Tailscale is down.
+Those use one ED25519 key per device, made on that device, with public
+keys in `dotfiles/ssh/.ssh/<device>.pub`; `make pi-nas` and
+`make macmini` install them as each machine's `authorized_keys`.
 
 ## Backups
 
