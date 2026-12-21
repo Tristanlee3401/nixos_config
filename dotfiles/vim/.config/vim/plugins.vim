@@ -1,19 +1,23 @@
 let s:plugin_dir = expand('~/.local/share/vim/plugged')
+let s:github = 'https://github.com/'
 
-function! s:ensure(repo)
-	let name = split(a:repo, '/')[-1]
-	let path = s:plugin_dir . '/' . name
+call mkdir(s:plugin_dir, 'p')
 
-	if !isdirectory(path)
-		if !isdirectory(s:plugin_dir)
-			call mkdir(s:plugin_dir, 'p')
-		endif
-		execute '!git clone --depth=1 https://github.com/' . a:repo . ' ' . shellescape(path)
+" Plugins are cloned on first start, then left as they are.
+function! s:clone(repo, path) abort
+	if isdirectory(a:path)
+		return
 	endif
-
-	execute 'set runtimepath^=' . fnameescape(path)
+	execute '!git clone --depth=1 ' . shellescape(s:github . a:repo)
+				\ . ' ' . shellescape(a:path)
 endfunction
 
+function! s:ensure(repo) abort
+	let l:path = s:plugin_dir . '/' . split(a:repo, '/')[-1]
+
+	call s:clone(a:repo, l:path)
+	execute 'set runtimepath^=' . fnameescape(l:path)
+endfunction
 
 call s:ensure('ghifarit53/tokyonight-vim')
 call s:ensure('junegunn/fzf')
