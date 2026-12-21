@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+#
+# toggle_idle - turn hibernating after an idle hour on or off, or print
+# whether it is on. The bar shows it.
+#
+# Usage: toggle_idle [status]
+#
+# Only its own swayidle is touched: the sway config runs another, which
+# locks the screen and must keep running.
+
+set -euo pipefail
+
+readonly idle_seconds=3600
+readonly hibernate="systemctl hibernate"
+readonly own_swayidle="^swayidle .*${hibernate}\$"
+
+is_on() {
+	pgrep -f "$own_swayidle" >/dev/null
+}
+
+print_status() {
+	if is_on; then
+		echo "ON"
+		return
+	fi
+	echo "OFF"
+}
+
+toggle() {
+	if is_on; then
+		pkill -f "$own_swayidle"
+		return
+	fi
+
+	swayidle -w timeout "$idle_seconds" "$hibernate"
+}
+
+main() {
+	if [[ ${1:-} == status ]]; then
+		print_status
+		return
+	fi
+
+	toggle
+}
+
+main "$@"

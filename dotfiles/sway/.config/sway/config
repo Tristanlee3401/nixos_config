@@ -17,7 +17,7 @@ set $menu wmenu-run \
 output * bg #000000 solid_color
 
 set $laptop_output eDP-1
-bindswitch --reload --locked lid:on exec ~/.config/sway/scripts/lid.sh $laptop_output
+bindswitch --reload --locked lid:on exec ~/.config/sway/scripts/lid $laptop_output
 bindswitch --locked lid:off output $laptop_output enable
 bindsym $mod+Shift+d output $laptop_output toggle
 
@@ -45,7 +45,7 @@ bar {
 	position top
 	font monospace 12
 
-	status_command while ~/.config/sway/scripts/swaybar.sh; do sleep 1; done
+	status_command while ~/.config/sway/scripts/swaybar; do sleep 1; done
 
 	colors {
 		statusline #ffffff
@@ -60,13 +60,19 @@ bar {
 
 exec fcitx5 -d
 
+# Lock after 10 idle minutes, and before sleep or hibernation (lid, alt+h,
+# alt+s). Always on: toggle_idle runs its own swayidle, for hibernating.
+set $lock swaylock -f
+set $lock_idle_seconds 600
+exec swayidle -w timeout $lock_idle_seconds '$lock' before-sleep '$lock'
+
 bindsym $mod+b exec $browser
 bindsym ctrl+shift+p exec $browser --private-window
 
 bindsym $mod+Return exec $term
 bindsym $mod+c exec snip
 bindsym $mod+d exec $menu
-bindsym $mod+i exec ~/.config/sway/scripts/toggle-idle.sh
+bindsym $mod+i exec ~/.config/sway/scripts/toggle_idle
 bindsym $mod+m exec $term -e aerc
 bindsym $mod+n exec $term -e vim
 bindsym alt+h exec systemctl hibernate

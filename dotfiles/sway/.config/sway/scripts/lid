@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
-# lid.sh - turn the laptop screen off when its lid closes, but only while
+# lid - turn the laptop screen off when its lid closes, but only while
 # another screen is on, so the session is never left without one.
 #
-# Usage: lid.sh <laptop output>
+# Usage: lid <laptop output>
 
 set -euo pipefail
 
-readonly laptop_output="${1:?usage: lid.sh <laptop output>}"
+readonly laptop_output="${1:?usage: lid <laptop output>}"
 
 main() {
 	local active_outputs

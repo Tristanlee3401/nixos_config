@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# swaybar.sh - print one status line for swaybar, which runs it every
+# swaybar - print one status line for swaybar, which runs it every
 # second.
 #
 # No set -e: sway stops running the script once it fails, so a field that
@@ -17,11 +17,7 @@ readonly disk_cache_seconds=30
 readonly bytes_per_gib=$((1024 ** 3))
 
 idle() {
-	if pgrep -x swayidle >/dev/null; then
-		echo "Idle: ON"
-		return
-	fi
-	echo "Idle: OFF"
+	echo "Idle: $("$(dirname "$0")/toggle_idle" status)"
 }
 
 disk() {

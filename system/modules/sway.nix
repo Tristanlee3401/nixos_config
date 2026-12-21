@@ -15,7 +15,8 @@
     extraPackages = with pkgs; [
       brightnessctl # brightness keys and the bar
       pulseaudio # pactl, for the volume keys
-      swayidle # toggle-idle.sh
+      swayidle # locking, and toggle_idle
+      swaylock # the screen locker
       wmenu # the launcher and snip
     ];
   };
