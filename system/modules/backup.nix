@@ -22,5 +22,7 @@ in
     sessionVariables.RESTIC_PASSWORD_FILE = restic_password_file;
   };
 
-  sops.secrets.restic_password = make_user_secret ".config/restic/password" "0400";
+  sops.secrets = {
+    restic_password = make_user_secret ".config/restic/password" "0400";
+  };
 }

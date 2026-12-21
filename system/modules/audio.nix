@@ -8,9 +8,7 @@
   services.pipewire = {
     enable = true;
     pulse.enable = true;
-    alsa = {
-      enable = true;
-    };
+    alsa.enable = true;
   };
 
   # Lets PipeWire run at realtime priority, so audio does not crackle.

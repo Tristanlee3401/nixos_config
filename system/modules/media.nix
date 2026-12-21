@@ -1,3 +1,4 @@
+# Images, video and music: GIMP, mpv and Spotify.
 {
   pkgs,
   username,

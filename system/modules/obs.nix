@@ -1,3 +1,5 @@
+# Screen recording and streaming with OBS, capturing Wayland outputs
+# and PipeWire audio.
 {
   pkgs,
   ...

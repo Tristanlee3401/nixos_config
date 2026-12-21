@@ -1,5 +1,5 @@
-# Building software and editing code: compilers, language servers,
-# linters and the editors themselves.
+# Building software and editing code: editors, compilers and developer
+# tools.
 {
   pkgs,
   username,
@@ -20,7 +20,6 @@
   ];
 
   users.users.${username}.packages = with pkgs; [
-    # Toolchains
     claude-code
     gcc
     gh

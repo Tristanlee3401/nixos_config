@@ -1,3 +1,4 @@
+# Nix itself: flakes, weekly garbage collection and unfree packages.
 {
   username,
   ...

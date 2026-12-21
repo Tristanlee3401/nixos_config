@@ -1,3 +1,4 @@
+# Web browsers: Firefox and Chromium.
 {
   pkgs,
   username,

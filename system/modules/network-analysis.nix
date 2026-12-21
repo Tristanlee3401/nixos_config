@@ -10,8 +10,11 @@
   ...
 }:
 
+let
+  packet_tracer = config.packet_tracer;
+in
 {
-  options.packetTracer.enable = lib.mkEnableOption "Cisco Packet Tracer";
+  options.packet_tracer.enable = lib.mkEnableOption "Cisco Packet Tracer";
 
   config = {
     programs.wireshark = {
@@ -21,7 +24,7 @@
 
     users.users.${username} = {
       extraGroups = [ "wireshark" ];
-      packages = lib.optional config.packetTracer.enable pkgs.cisco-packet-tracer_9;
+      packages = lib.optional packet_tracer.enable pkgs.cisco-packet-tracer_9;
     };
   };
 }

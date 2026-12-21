@@ -1,3 +1,4 @@
+# Password managers: passage, and Bitwarden.
 {
   pkgs,
   username,

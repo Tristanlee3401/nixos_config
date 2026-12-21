@@ -1,3 +1,4 @@
+# Email with aerc; its accounts and app passwords come from secrets.
 {
   make_user_secret,
   pkgs,
