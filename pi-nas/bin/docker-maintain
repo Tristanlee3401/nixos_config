@@ -5,7 +5,7 @@
 # Reports disk usage and prunes dangling (unreferenced) volumes and images
 # only: never named volumes, nor anything a running container uses.
 #
-# Run by docker-maintain.timer (see hosts/pi-nas/systemd). Logs to
+# Run by docker-maintain.timer (see pi-nas/systemd). Logs to
 # /var/log/docker-maintain.log; rotate it with logrotate if it grows.
 #
 # No set -e: one failed step must not skip the others, and each logs its

@@ -3,7 +3,7 @@ let
     "bootstrap.sh"
     "dotfiles/bin/*"
     "dotfiles/sway/.config/sway/scripts/*"
-    "hosts/pi-nas/bin/*"
+    "pi-nas/bin/*"
   ];
 in
 {

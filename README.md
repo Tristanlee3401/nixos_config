@@ -9,7 +9,7 @@ Declarative NixOS configuration, with dotfiles managed by GNU Stow.
 | `system/modules` | System state: one module per feature      | `make switch` |
 | `system/hosts`   | Per-machine settings and hardware config  | `make switch` |
 | `dotfiles`       | Configs and scripts, one package per app  | `make stow`   |
-| `hosts/pi-nas`   | NAS (not NixOS): compose, systemd units   | by hand       |
+| `pi-nas`         | NAS (not NixOS): a script and its timer   | by hand       |
 
 Each module holds everything its feature needs: settings, packages,
 groups and secrets. Removing its line from `default.nix` removes exactly
