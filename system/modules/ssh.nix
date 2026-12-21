@@ -1,12 +1,21 @@
 # SSH in both directions: the server for logins from other devices over
 # Tailscale, and this machine's own key for reaching the NAS and GitHub.
 {
+  config,
   make_user_secret,
   username,
   ...
 }:
 
 {
+  # Port 22 is open only on tailscale0, so without Tailscale nobody can log in.
+  assertions = [
+    {
+      assertion = config.services.tailscale.enable;
+      message = "ssh.nix accepts logins only over Tailscale: import networking.nix.";
+    }
+  ];
+
   services.openssh = {
     enable = true;
     openFirewall = false;

@@ -8,6 +8,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/base.nix
+    ../../modules/networking.nix
     ../../modules/nix.nix
     ../../modules/secrets.nix
     ../../modules/ssh.nix
