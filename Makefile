@@ -1,4 +1,4 @@
-.PHONY: switch update secrets fmt check clean stow unstow restow
+.PHONY: switch update secrets format check clean stow unstow restow
 STOW_PACKAGES := $(notdir $(wildcard dotfiles/*))
 PACKET_TRACER := $(HOME)/Applications/CiscoPacketTracer_901_Ubuntu_64bit.deb
 SECRETS_DIR := $(HOME)/nixos_secrets
@@ -29,7 +29,7 @@ secrets:
 	nix flake update secrets
 	$(SWITCH)
 
-fmt:
+format:
 	nix fmt
 
 check:

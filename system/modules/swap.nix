@@ -1,4 +1,4 @@
-# Swap file; hibernation (see toggle-idle.sh) also writes RAM into it.
+# Swap file; hibernation (see toggle_idle) also writes RAM into it.
 {
   swapDevices = [
     {

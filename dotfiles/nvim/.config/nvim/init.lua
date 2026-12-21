@@ -4,7 +4,7 @@
 --]]
 require("config.options")
 require("config.plugins")
-require("config.keybinds")
+require("config.keybindings")
 require("config.colours")
 require("config.vimtex")
 require("config.fzf")

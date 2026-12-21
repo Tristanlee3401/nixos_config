@@ -1,6 +1,6 @@
 source <sfile>:h/options.vim
 source <sfile>:h/plugins.vim
-source <sfile>:h/keybinds.vim
+source <sfile>:h/keybindings.vim
 source <sfile>:h/colours.vim
 source <sfile>:h/vimtex.vim
 source <sfile>:h/fzf.vim

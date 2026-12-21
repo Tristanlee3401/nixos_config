@@ -26,7 +26,7 @@ input, so this flake does not build as is. To adapt it, create your own
 make switch     # apply system changes
 make update     # update flake inputs, then switch
 make secrets    # edit secrets, push, then switch
-make fmt        # format Nix and shell files
+make format     # format Nix and shell files
 make check      # check formatting and evaluate the flake
 make stow       # link dotfiles into ~
 ```

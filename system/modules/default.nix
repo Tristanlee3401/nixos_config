@@ -14,10 +14,10 @@
     ./browsers.nix
     ./development.nix
     ./documents.nix
-    ./input-method.nix
+    ./input_method.nix
     ./mail.nix
     ./media.nix
-    ./network-analysis.nix
+    ./network_analysis.nix
     ./networking.nix
     ./nix.nix
     ./obs.nix
