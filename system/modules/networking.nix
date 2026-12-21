@@ -30,10 +30,9 @@
 
     tailscale = {
       enable = true;
-      extraUpFlags = [
-        "--exit-node=pi-nas"
-        "--operator=${username}"
-      ];
+      # Applied on every start; lets this user change Tailscale's settings
+      # without sudo.
+      extraSetFlags = [ "--operator=${username}" ];
     };
   };
 
