@@ -1,16 +1,32 @@
 #!/usr/bin/env bash
 #
-# restic-backup - back up the home directory to OneDrive with versioned
-# snapshots, then thin old snapshots out.
+# restic-backup - snapshot a directory into its own OneDrive restic
+# repository, then thin out old snapshots.
+#
+# Usage: restic-backup home|server
+#
+#   home    the home directory
+#   server  the pi-nas mirror (~/server-backup); run server-backup first,
+#           which refreshes it
 
 set -euo pipefail
 
 : "${RESTIC_PASSWORD_FILE:?not set; log in again after nixos-rebuild}"
 
-export RESTIC_REPOSITORY="rclone:onedrive:nixos-backup-restic"
+readonly usage="usage: restic-backup home|server"
+readonly target="${1:?$usage}"
+
+readonly home_repository="rclone:onedrive:nixos-backup-restic"
+readonly server_repository="rclone:onedrive:pi-nas-backup-restic"
+readonly server_mirror="$HOME/server-backup"
+
+# How many snapshots of each age to keep; older ones are deleted.
+readonly daily_snapshots=7
+readonly weekly_snapshots=4
+readonly monthly_snapshots=12
 
 # Rebuildable or disposable: caches, trash and nix-managed profiles.
-readonly -a excluded_paths=(
+readonly -a home_excluded_paths=(
 	"$HOME/.cache"
 	"$HOME/.local/share/Trash"
 	"$HOME/.nix-profile"
@@ -18,15 +34,38 @@ readonly -a excluded_paths=(
 	"$HOME/.local/share/vim/plugged"
 )
 
-main() {
-	local excludes=("${excluded_paths[@]/#/--exclude=}")
+die() {
+	echo "ERROR: $*" >&2
+	exit 1
+}
 
+back_up_home() {
+	local excludes=("${home_excluded_paths[@]/#/--exclude=}")
+
+	export RESTIC_REPOSITORY="$home_repository"
 	restic backup --verbose --exclude-caches "${excludes[@]}" "$HOME"
+}
 
+back_up_server() {
+	export RESTIC_REPOSITORY="$server_repository"
+	restic backup --verbose --exclude-caches "${server_mirror}/"
+}
+
+thin_snapshots() {
 	restic forget --prune \
-		--keep-daily 7 \
-		--keep-weekly 4 \
-		--keep-monthly 12
+		--keep-daily "$daily_snapshots" \
+		--keep-weekly "$weekly_snapshots" \
+		--keep-monthly "$monthly_snapshots"
+}
+
+main() {
+	case "$target" in
+	home) back_up_home ;;
+	server) back_up_server ;;
+	*) die "$usage" ;;
+	esac
+
+	thin_snapshots
 }
 
 main

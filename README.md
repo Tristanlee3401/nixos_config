@@ -58,9 +58,16 @@ may log in. Logins are key-only, without root, and only over Tailscale.
 ## Backups
 
 Backups run by hand; nothing is scheduled. `restic-backup` takes a
-restic snapshot of `~` on OneDrive and thins out old snapshots. The NAS
-is backed up with `server-backup && restic-server-backup`, since it
-stops its services.
+restic snapshot on OneDrive, each target in its own repository, and
+thins out old snapshots:
+
+```bash
+restic-backup home                     # ~
+server-backup && restic-backup server  # the NAS
+```
+
+`server-backup` first copies the NAS to `~/server-backup`, stopping its
+services for a consistent copy.
 
 ## Recovery
 
