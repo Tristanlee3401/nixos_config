@@ -23,10 +23,6 @@ storage=$(cat "$cache_file")
 
 wifi=$(nmcli -t -f active,ssid dev wifi | grep '^yes' | cut -d: -f2)
 
-# cpu_usage=$(top -bn1 | grep "Cpu(s)" | awk '{print int($2)}')
-
-# ram_usage=$(free -h | awk 'NR==2 {print $3 "/" $2}')
-
 volume_info=$(wpctl get-volume @DEFAULT_AUDIO_SINK@)
 if echo "$volume_info" | grep -q '\[MUTED\]'; then
 	volume_display="Vol: [MUTED]"
@@ -58,5 +54,3 @@ if [ "$capacity" -lt 20 ] && [ "$status" = "Discharging" ]; then
 fi
 
 echo "$idle_status  Disk: $storage  Wi-Fi: ${wifi:-Disconnected}  $volume_display $mic_display  Bright: $brightness%  $bat_display  $datetime"
-
-# CPU: ${cpu_usage}%  RAM: $ram_usage
