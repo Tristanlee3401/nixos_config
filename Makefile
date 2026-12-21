@@ -65,8 +65,9 @@ pi-nas:
 		sudo systemctl reload ssh && \
 		sudo tailscale set --ssh"
 
-# The Mac mini is not NixOS either: copy its zsh files over, and let nixos
-# and the iPhone (Termius) log in through macOS Remote Login, by key only.
+# The Mac mini is not NixOS either: copy its zsh files and SSH config over,
+# and let nixos and the iPhone (Termius) log in through macOS Remote Login,
+# by key only.
 # Its sudo asks for a password, so the sshd rule goes to the home folder
 # first and is moved into place over an interactive session. macOS starts
 # sshd for each login, so the rule needs no reload; a bad one is removed,
@@ -74,6 +75,7 @@ pi-nas:
 macmini:
 	rsync --perms --chmod=F644 macmini/zshrc $(MACMINI):.zshrc
 	rsync --perms --chmod=F644 macmini/zprofile $(MACMINI):.zprofile
+	rsync --perms --chmod=F644 macmini/ssh_config $(MACMINI):.ssh/config
 	cat $(PUBLIC_KEYS_DIR)/nixos.pub $(PUBLIC_KEYS_DIR)/iphone.pub | \
 		ssh $(MACMINI) "umask 077 && cat >.ssh/authorized_keys"
 	rsync --perms --chmod=F644 macmini/sshd/$(notdir $(MACMINI_SSHD_RULE)) \

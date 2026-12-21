@@ -10,7 +10,7 @@ Declarative NixOS configuration, with dotfiles managed by GNU Stow.
 | `system/hosts`   | Per-machine settings and hardware config | `make switch`  |
 | `dotfiles`       | Configs and scripts, one package per app | `make stow`    |
 | `pi-nas`         | NAS (not NixOS): script, timer, SSH      | `make pi-nas`  |
-| `macmini`        | Mac mini: zsh files and SSH logins       | `make macmini` |
+| `macmini`        | Mac mini: zsh files and SSH              | `make macmini` |
 
 Each module holds everything its feature needs: settings, packages,
 groups and secrets. Removing its line from `default.nix` removes exactly
@@ -28,7 +28,7 @@ make switch     # apply system changes
 make update     # update flake inputs, then switch
 make secrets    # edit secrets, push, then switch
 make pi-nas     # install the NAS script, timer, bashrc and SSH setup
-make macmini    # install the Mac mini's zsh files and SSH keys
+make macmini    # install the Mac mini's zsh files, SSH config and keys
 make format     # format Nix and shell files
 make check      # check formatting and evaluate the flake
 make stow       # link dotfiles into ~

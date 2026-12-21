@@ -1,0 +1,15 @@
+# pi-nas answers through Tailscale SSH; pi-nas.local is its OpenSSH
+# fallback on the home LAN, for when Tailscale is down.
+Host pi-nas pi-nas.local
+	HostKeyAlias pi-nas
+	User tristan
+	IdentityFile ~/.ssh/macmini
+	IdentitiesOnly yes
+
+# nixos answers only through Tailscale SSH, which needs no key.
+Host nixos
+	User tristan
+
+Host *
+	ServerAliveCountMax 3
+	ServerAliveInterval 30
