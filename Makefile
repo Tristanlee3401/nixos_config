@@ -16,6 +16,9 @@ MACMINI_SSHD_RULE := /etc/ssh/sshd_config.d/01_key_only.conf
 # On pi-nas only rsync runs under sudo without a password; files it
 # writes there are owned by root.
 PI_NAS_RSYNC := rsync --perms --rsync-path="sudo rsync"
+# macOS's ssh sends the Mac's locale along; pi-nas must have it built, or
+# every login there warns about it.
+PI_NAS_LOCALE := en_AU.UTF-8
 
 switch:
 	$(SWITCH)
@@ -41,8 +44,9 @@ secrets:
 	$(SWITCH)
 
 # pi-nas is not NixOS: copy its script, timer, bashrc, sshd rule and
-# authorized keys over, then load them. The bashrc and keys are the user's
-# own, so they skip sudo. sshd is checked before it reloads, and a bad
+# authorized keys over, build its locale, then load them. The bashrc and
+# keys are the user's own, so they skip sudo. Only missing locales are
+# built, so later runs skip it. sshd is checked before it reloads, and a bad
 # rule is removed, so it never stops sshd starting after a reboot.
 # Tailscale SSH goes last: turning it on drops a session that came in
 # over OpenSSH.
@@ -61,6 +65,8 @@ pi-nas:
 		ssh $(PI_NAS) "umask 077 && cat >.ssh/authorized_keys"
 	ssh -t $(PI_NAS) "sudo systemctl daemon-reload && \
 		sudo systemctl enable --now docker-maintain.timer && \
+		sudo sed -i 's/^# *\($(PI_NAS_LOCALE) \)/\1/' /etc/locale.gen && \
+		sudo locale-gen --keep-existing && \
 		{ sudo sshd -t || { sudo rm $(PI_NAS_SSHD_RULE); false; }; } && \
 		sudo systemctl reload ssh && \
 		sudo tailscale set --ssh"

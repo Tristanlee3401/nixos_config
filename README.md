@@ -27,7 +27,7 @@ input, so this flake does not build as is. To adapt it, create your own
 make switch     # apply system changes
 make update     # update flake inputs, then switch
 make secrets    # edit secrets, push, then switch
-make pi-nas     # install the NAS script, timer, bashrc and SSH setup
+make pi-nas     # install the NAS script, timer, bashrc, locale and SSH
 make macmini    # install the Mac mini's zsh files, SSH config and keys
 make format     # format Nix and shell files
 make check      # check formatting and evaluate the flake
