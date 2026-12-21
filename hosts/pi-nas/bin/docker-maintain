@@ -1,58 +1,92 @@
 #!/usr/bin/env bash
 #
-# docker-maintain: Weekly Docker/disk health check for pi-nas.
-# Reports usage, prunes dangling (unreferenced) volumes and images only —
-# never touches named volumes or anything attached to a running container.
+# docker-maintain - weekly Docker and disk health check for pi-nas.
 #
-# Run via: systemd timer (docker-maintain.timer) — see hosts/pi-nas/systemd/
-# Logs to: /var/log/docker-maintain.log (rotate via logrotate if it grows)
+# Reports disk usage and prunes dangling (unreferenced) volumes and images
+# only: never named volumes, nor anything a running container uses.
+#
+# Run by docker-maintain.timer (see hosts/pi-nas/systemd). Logs to
+# /var/log/docker-maintain.log; rotate it with logrotate if it grows.
+#
+# No set -e: one failed step must not skip the others, and each logs its
+# own outcome.
 
 set -uo pipefail
 
-LOG_FILE="/var/log/docker-maintain.log"
-DISK_WARN_THRESHOLD=85 # percent
+readonly log_file="/var/log/docker-maintain.log"
+readonly disk_warn_percent=85
+readonly -a mounts=(/mnt/pi-nas /mnt/docker-data)
 
 log() {
-	echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" | tee -a "$LOG_FILE"
+	echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" | tee -a "$log_file"
 }
 
-log "=== docker-maintain run start ==="
+check_disk() {
+	local mount=$1
+	local usage
 
-for mount in /mnt/pi-nas /mnt/docker-data; do
 	usage=$(df --output=pcent "$mount" 2>/dev/null | tail -1 | tr -dc '0-9')
 	if [[ -z "$usage" ]]; then
 		log "WARNING: could not read disk usage for $mount"
-		continue
+		return
 	fi
+
 	log "Disk usage $mount: ${usage}%"
-	if ((usage >= DISK_WARN_THRESHOLD)); then
-		log "WARNING: $mount is at ${usage}%, at or above ${DISK_WARN_THRESHOLD}% threshold"
+	((usage >= disk_warn_percent)) || return
+	log "WARNING: $mount is at ${usage}%, at or above ${disk_warn_percent}% threshold"
+}
+
+report_docker_usage() {
+	docker system df 2>&1 | tee -a "$log_file"
+}
+
+prune_volumes() {
+	local volumes
+
+	volumes=$(docker volume ls -f dangling=true -q)
+	if [[ -z "$volumes" ]]; then
+		log "No dangling volumes to prune."
+		return
 	fi
-done
 
-log "--- docker system df ---"
-docker system df 2>&1 | tee -a "$LOG_FILE"
-
-DANGLING_VOLUMES=$(docker volume ls -f dangling=true -q)
-if [[ -n "$DANGLING_VOLUMES" ]]; then
 	log "Pruning dangling volumes:"
-	echo "$DANGLING_VOLUMES" | tee -a "$LOG_FILE"
-	docker volume prune -f 2>&1 | tee -a "$LOG_FILE"
-else
-	log "No dangling volumes to prune."
-fi
+	echo "$volumes" | tee -a "$log_file"
+	docker volume prune -f 2>&1 | tee -a "$log_file"
+}
 
-DANGLING_IMAGES=$(docker images -f dangling=true -q)
-if [[ -n "$DANGLING_IMAGES" ]]; then
+prune_images() {
+	local images
+
+	images=$(docker images -f dangling=true -q)
+	if [[ -z "$images" ]]; then
+		log "No dangling images to prune."
+		return
+	fi
+
 	log "Pruning dangling images:"
-	echo "$DANGLING_IMAGES" | tee -a "$LOG_FILE"
-	docker image prune -f 2>&1 | tee -a "$LOG_FILE"
-else
-	log "No dangling images to prune."
-fi
+	echo "$images" | tee -a "$log_file"
+	docker image prune -f 2>&1 | tee -a "$log_file"
+}
 
-log "--- Post-prune docker system df ---"
-docker system df 2>&1 | tee -a "$LOG_FILE"
+main() {
+	local mount
 
-log "=== docker-maintain run complete ==="
-exit 0
+	log "=== docker-maintain run start ==="
+
+	for mount in "${mounts[@]}"; do
+		check_disk "$mount"
+	done
+
+	log "--- docker system df ---"
+	report_docker_usage
+
+	prune_volumes
+	prune_images
+
+	log "--- Post-prune docker system df ---"
+	report_docker_usage
+
+	log "=== docker-maintain run complete ==="
+}
+
+main
