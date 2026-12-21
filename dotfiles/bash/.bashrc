@@ -26,7 +26,7 @@ bud6() {
 
 cd() {
 	builtin cd "$@" &&
-		ls -ap --color=never
+		ls
 }
 
 eval "$(direnv hook bash)"
