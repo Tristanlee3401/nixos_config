@@ -1,6 +1,8 @@
-# Continuous file sync between devices with Syncthing.
+# Continuous file sync between devices with Syncthing; the bar shows its
+# state through syncthing-status, which asks Syncthing's API with curl.
 {
   config,
+  pkgs,
   username,
   ...
 }:
@@ -13,4 +15,6 @@
     dataDir = config.users.users.${username}.home;
     openDefaultPorts = true;
   };
+
+  users.users.${username}.packages = [ pkgs.curl ];
 }

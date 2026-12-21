@@ -11,26 +11,44 @@ set -uo pipefail
 readonly battery="/sys/class/power_supply/BAT0"
 readonly low_battery_percent=20
 
-# Disk usage changes slowly: read it at most this often.
-readonly disk_cache="${XDG_RUNTIME_DIR:-/tmp}/swaybar_disk"
-readonly disk_cache_seconds=30
+# Disk usage and sync status change slowly: read them at most this often.
+readonly cache_dir="${XDG_RUNTIME_DIR:-/tmp}"
+readonly cache_seconds=30
 readonly bytes_per_gib=$((1024 ** 3))
+
+# Prints a field's cached value, first refreshing it with the given
+# command if it is older than cache_seconds. A failed command shows "?",
+# never a blank that looks fine.
+cached() {
+	local name=$1
+	local file="${cache_dir}/swaybar_${name}"
+	local modified
+	local age
+
+	shift
+	modified=$(stat -c %Y "$file" 2>/dev/null || echo 0)
+	age=$(($(date +%s) - modified))
+	if ((age > cache_seconds)); then
+		"$@" >"$file" || echo "?" >"$file"
+	fi
+	echo "$(<"$file")"
+}
 
 idle() {
 	echo "Idle: $("$(dirname "$0")/toggle-idle" status)"
 }
 
-disk() {
-	local modified
-	local age
+disk_usage() {
+	df -B1 / | awk -v gib="$bytes_per_gib" \
+		'NR==2 {printf "%.1f/%.1fGiB", $3/gib, $2/gib}'
+}
 
-	modified=$(stat -c %Y "$disk_cache" 2>/dev/null || echo 0)
-	age=$(($(date +%s) - modified))
-	if ((age > disk_cache_seconds)); then
-		df -B1 / | awk -v gib="$bytes_per_gib" \
-			'NR==2 {printf "%.1f/%.1fGiB", $3/gib, $2/gib}' >"$disk_cache"
-	fi
-	echo "Disk: $(<"$disk_cache")"
+disk() {
+	echo "Disk: $(cached disk disk_usage)"
+}
+
+sync_status() {
+	echo "Sync: $(cached sync syncthing-status)"
 }
 
 wifi() {
@@ -81,9 +99,10 @@ battery() {
 }
 
 main() {
-	printf '%s  %s  %s  %s %s  %s  %s  %s\n' \
+	printf '%s  %s  %s  %s  %s %s  %s  %s  %s\n' \
 		"$(idle)" \
 		"$(disk)" \
+		"$(sync_status)" \
 		"$(wifi)" \
 		"$(volume Vol @DEFAULT_AUDIO_SINK@)" \
 		"$(volume Mic @DEFAULT_AUDIO_SOURCE@)" \

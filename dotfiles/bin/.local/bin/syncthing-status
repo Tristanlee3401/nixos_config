@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+#
+# syncthing-status - print whether this machine's folders are in sync with
+# pi-nas: OK, SYNCING, OFFLINE (pi-nas not connected), ERROR (a folder
+# has errors) or DOWN (Syncthing itself does not answer).
+#
+# The bar shows it. Asking only this machine covers both sides: it knows
+# whether pi-nas is connected and how complete pi-nas's copy is.
+
+set -euo pipefail
+
+readonly config_file="${XDG_CONFIG_HOME:-$HOME/.config}/syncthing/config.xml"
+readonly api_url="http://127.0.0.1:8384/rest"
+readonly peer_name="pi-nas"
+readonly timeout_seconds=2
+readonly complete_percent=100
+
+api_key=$(sed -n 's:.*<apikey>\(.*\)</apikey>.*:\1:p' "$config_file")
+readonly api_key
+
+api() {
+	curl -sf --max-time "$timeout_seconds" \
+		-H "X-API-Key: $api_key" "${api_url}/$1"
+}
+
+peer_id() {
+	api config/devices |
+		jq -r --arg name "$peer_name" '.[] | select(.name == $name).deviceID'
+}
+
+active_folders() {
+	api config/folders | jq -r '.[] | select(.paused | not).id'
+}
+
+is_connected() {
+	local peer=$1
+
+	api system/connections |
+		jq -e --arg id "$peer" '.connections[$id].connected' >/dev/null
+}
+
+# Prints OK, SYNCING or ERROR for one folder, on both machines.
+folder_state() {
+	local folder=$1
+	local peer=$2
+	local status
+	local completion
+
+	status=$(api "db/status?folder=${folder}")
+	completion=$(api "db/completion?folder=${folder}&device=${peer}" |
+		jq '.completion | floor')
+
+	if jq -e '.state == "error" or .errors + .pullErrors > 0' \
+		<<<"$status" >/dev/null; then
+		echo "ERROR"
+		return
+	fi
+	if jq -e '.needTotalItems > 0' <<<"$status" >/dev/null ||
+		((completion < complete_percent)); then
+		echo "SYNCING"
+		return
+	fi
+	echo "OK"
+}
+
+main() {
+	local peer
+	local folder
+	local states=()
+
+	api system/ping >/dev/null || {
+		echo "DOWN"
+		return
+	}
+
+	peer=$(peer_id)
+	is_connected "$peer" || {
+		echo "OFFLINE"
+		return
+	}
+
+	for folder in $(active_folders); do
+		states+=("$(folder_state "$folder" "$peer")")
+	done
+
+	case " ${states[*]} " in
+	*" ERROR "*) echo "ERROR" ;;
+	*" SYNCING "*) echo "SYNCING" ;;
+	*) echo "OK" ;;
+	esac
+}
+
+main
