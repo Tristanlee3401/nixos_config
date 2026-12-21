@@ -1,6 +1,0 @@
-*.default=true
-*.normal=true
-*.bg=#000000
-*.selected.fg=#000000
-
-msglist_deleted.dim=true
