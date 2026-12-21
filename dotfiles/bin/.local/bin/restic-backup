@@ -5,8 +5,9 @@
 
 set -euo pipefail
 
+: "${RESTIC_PASSWORD_FILE:?not set; log in again after nixos-rebuild}"
+
 export RESTIC_REPOSITORY="rclone:onedrive:nixos-backup-restic"
-export RESTIC_PASSWORD_FILE="$HOME/.config/restic/password"
 
 # Rebuildable or disposable: caches, trash and nix-managed profiles.
 readonly -a excluded_paths=(
