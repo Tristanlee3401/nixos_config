@@ -27,7 +27,7 @@ in
   sops = {
     defaultSopsFile = "${inputs.secrets}/secrets.yaml";
     # Decrypt with this machine's post-quantum key, made on the machine
-    # itself; SSH and GPG keys are no longer used for secrets.
+    # itself, so it never leaves it; SSH and GPG keys are not used.
     age = {
       keyFile = "/var/lib/sops-nix/age_key";
       sshKeyPaths = [ ];
