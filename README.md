@@ -9,7 +9,7 @@ Declarative NixOS configuration, with dotfiles managed by GNU Stow.
 | `system/modules` | System state: one module per feature      | `make switch` |
 | `system/hosts`   | Per-machine settings and hardware config  | `make switch` |
 | `dotfiles`       | Configs and scripts, one package per app  | `make stow`   |
-| `pi-nas`         | NAS (not NixOS): a script and its timer   | `make pi-nas` |
+| `pi-nas`         | NAS (not NixOS): script, timer and bashrc | `make pi-nas` |
 
 Each module holds everything its feature needs: settings, packages,
 groups and secrets. Removing its line from `default.nix` removes exactly
@@ -26,7 +26,7 @@ input, so this flake does not build as is. To adapt it, create your own
 make switch     # apply system changes
 make update     # update flake inputs, then switch
 make secrets    # edit secrets, push, then switch
-make pi-nas     # install the NAS script and timer on pi-nas
+make pi-nas     # install the NAS script, timer and bashrc
 make format     # format Nix and shell files
 make check      # check formatting and evaluate the flake
 make stow       # link dotfiles into ~

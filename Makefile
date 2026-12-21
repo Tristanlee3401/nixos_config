@@ -33,7 +33,8 @@ secrets:
 	nix flake update secrets
 	$(SWITCH)
 
-# pi-nas is not NixOS: copy its script and timer over, then load them.
+# pi-nas is not NixOS: copy its script, timer and bashrc over, then load
+# the timer. The bashrc is the user's own, so it skips sudo.
 pi-nas:
 	$(PI_NAS_RSYNC) --chmod=F755 pi-nas/bin/docker-maintain \
 		$(PI_NAS):/usr/local/bin/
@@ -43,6 +44,7 @@ pi-nas:
 		$(PI_NAS):/etc/systemd/system/
 	ssh -t $(PI_NAS) "sudo systemctl daemon-reload && \
 		sudo systemctl enable --now docker-maintain.timer"
+	rsync --perms --chmod=F644 pi-nas/bashrc $(PI_NAS):.bashrc
 
 format:
 	nix fmt

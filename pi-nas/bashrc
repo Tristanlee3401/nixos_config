@@ -1,0 +1,23 @@
+# pi-nas's ~/.bashrc, installed by make pi-nas: Debian's default, then
+# only what differs from it.
+
+export FZF_DEFAULT_OPTS="--color=bw"
+export HERMES_HOME=/mnt/pi-nas/services/hermes/data
+
+. /etc/skel/.bashrc
+
+# Commands that should be applied only for interactive shells.
+[[ $- == *i* ]] || return
+
+# History is kept with the other logs on the data disk.
+HISTFILE=/mnt/pi-nas/logs/bash_history
+
+alias -- ..='cd ..'
+alias -- ls='ls -ap --color=never'
+
+cd() {
+	builtin cd "$@" &&
+		ls
+}
+
+eval "$(fzf --bash)"
