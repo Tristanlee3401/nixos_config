@@ -1,10 +1,14 @@
-.PHONY: switch update secrets format check clean stow unstow restow
+.PHONY: switch update secrets pi-nas format check clean stow unstow restow
 STOW_PACKAGES := $(notdir $(wildcard dotfiles/*))
 PACKET_TRACER := $(HOME)/Applications/CiscoPacketTracer_901_Ubuntu_64bit.deb
 SECRETS_DIR := $(HOME)/nixos_secrets
 SWITCH := nixos-rebuild switch --flake . --sudo
 # sops exits with this when the file was closed without changes.
 SOPS_UNCHANGED := 200
+PI_NAS := pi-nas
+# On pi-nas only rsync runs under sudo without a password; files it
+# writes there are owned by root.
+PI_NAS_RSYNC := rsync --perms --rsync-path="sudo rsync"
 
 switch:
 	$(SWITCH)
@@ -28,6 +32,17 @@ secrets:
 		git push
 	nix flake update secrets
 	$(SWITCH)
+
+# pi-nas is not NixOS: copy its script and timer over, then load them.
+pi-nas:
+	$(PI_NAS_RSYNC) --chmod=F755 pi-nas/bin/docker-maintain \
+		$(PI_NAS):/usr/local/bin/
+	$(PI_NAS_RSYNC) --chmod=F644 \
+		pi-nas/systemd/docker-maintain.service \
+		pi-nas/systemd/docker-maintain.timer \
+		$(PI_NAS):/etc/systemd/system/
+	ssh -t $(PI_NAS) "sudo systemctl daemon-reload && \
+		sudo systemctl enable --now docker-maintain.timer"
 
 format:
 	nix fmt
