@@ -1,0 +1,32 @@
+# Black and white, like swaybar: a thin white ring and text that appear
+# only while typing. Wrong passwords stay monochrome; the text says so.
+color=000000
+font=monospace
+indicator-radius=80
+indicator-thickness=4
+hide-keyboard-layout
+ignore-empty-password
+
+inside-color=00000000
+inside-clear-color=00000000
+inside-ver-color=00000000
+inside-wrong-color=00000000
+
+ring-color=ffffff
+ring-clear-color=ffffff
+ring-ver-color=ffffff
+ring-wrong-color=ffffff
+
+key-hl-color=000000
+bs-hl-color=000000
+
+line-color=00000000
+line-clear-color=00000000
+line-ver-color=00000000
+line-wrong-color=00000000
+separator-color=00000000
+
+text-color=ffffff
+text-clear-color=ffffff
+text-ver-color=ffffff
+text-wrong-color=ffffff
