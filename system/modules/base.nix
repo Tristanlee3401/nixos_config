@@ -36,17 +36,22 @@
     ];
   };
 
-  users.users.${username} = {
-    isNormalUser = true;
-    shell = pkgs.bash;
-    hashedPasswordFile = config.sops.secrets."${username}_password_hash".path;
-    extraGroups = [ "wheel" ];
+  # Users and passwords come only from this config; a switch resets
+  # anything changed by hand (passwd, useradd).
+  users = {
+    mutableUsers = false;
+    users.${username} = {
+      isNormalUser = true;
+      shell = pkgs.bash;
+      hashedPasswordFile = config.sops.secrets."${username}_password_hash".path;
+      extraGroups = [ "wheel" ];
 
-    packages = with pkgs; [
-      fastfetch
-      fzf
-      jq
-      stow
-    ];
+      packages = with pkgs; [
+        fastfetch
+        fzf
+        jq
+        stow
+      ];
+    };
   };
 }
