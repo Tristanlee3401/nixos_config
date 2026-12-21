@@ -8,7 +8,17 @@
 }:
 
 {
-  programs.sway.enable = true;
+  programs.sway = {
+    enable = true;
+    # Only what the sway config and its scripts call; foot comes from
+    # terminal.nix, and grimshot brings its own grim.
+    extraPackages = with pkgs; [
+      brightnessctl # brightness keys and the bar
+      pulseaudio # pactl, for the volume keys
+      swayidle # toggle-idle.sh
+      wmenu # the launcher and snip
+    ];
+  };
 
   # Logs straight in on the console; the session starts from there.
   services.getty.autologinUser = username;
