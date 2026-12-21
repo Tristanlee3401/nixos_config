@@ -8,10 +8,6 @@ result-*
 # treefmt cache
 .treefmt-cache/
 
-# vim cache
-dotfiles/vim/.config/vim/plugged/
-dotfiles/vim/.config/vim/.netrwhist
-
 # Editor swap/backup files
 *~
 *.swp

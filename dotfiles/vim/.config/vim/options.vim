@@ -10,8 +10,6 @@ set tabstop=8
 set smartindent
 set clipboard=unnamedplus
 
-let g:vimtex_view_method = 'zathura'
-
 " Keep swap files out of the working directory.
 call mkdir(expand('~/.local/state/vim/swap'), 'p')
 set directory=~/.local/state/vim/swap//
