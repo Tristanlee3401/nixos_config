@@ -67,8 +67,8 @@ fallback on the home LAN (`ssh pi-nas.local`) for when Tailscale is down.
 Those use one ED25519 key per device, made on that device, with public
 keys in `dotfiles/ssh/.ssh/<device>.pub`; `make pi-nas` and
 `make macmini` install them as each machine's `authorized_keys`,
-replacing any key already there. pi-nas's fallback takes keys only, and
-only from the home LAN.
+replacing any key already there. Both take keys only, never passwords;
+pi-nas's fallback also only from the home LAN.
 
 ## Backups
 

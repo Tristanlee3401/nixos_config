@@ -12,6 +12,7 @@ MACMINI := macmini
 # them may log in over OpenSSH.
 PUBLIC_KEYS_DIR := dotfiles/ssh/.ssh
 PI_NAS_SSHD_RULE := /etc/ssh/sshd_config.d/10_lan_only.conf
+MACMINI_SSHD_RULE := /etc/ssh/sshd_config.d/01_key_only.conf
 # On pi-nas only rsync runs under sudo without a password; files it
 # writes there are owned by root.
 PI_NAS_RSYNC := rsync --perms --rsync-path="sudo rsync"
@@ -65,12 +66,22 @@ pi-nas:
 		sudo tailscale set --ssh"
 
 # The Mac mini is not NixOS either: copy its zsh files over, and let nixos
-# and the iPhone (Termius) log in through macOS Remote Login.
+# and the iPhone (Termius) log in through macOS Remote Login, by key only.
+# Its sudo asks for a password, so the sshd rule goes to the home folder
+# first and is moved into place over an interactive session. macOS starts
+# sshd for each login, so the rule needs no reload; a bad one is removed,
+# so it never stops the next login.
 macmini:
 	rsync --perms --chmod=F644 macmini/zshrc $(MACMINI):.zshrc
 	rsync --perms --chmod=F644 macmini/zprofile $(MACMINI):.zprofile
 	cat $(PUBLIC_KEYS_DIR)/nixos.pub $(PUBLIC_KEYS_DIR)/iphone.pub | \
 		ssh $(MACMINI) "umask 077 && cat >.ssh/authorized_keys"
+	rsync --perms --chmod=F644 macmini/sshd/$(notdir $(MACMINI_SSHD_RULE)) \
+		$(MACMINI):
+	ssh -t $(MACMINI) "sudo install -m 644 -o root -g wheel \
+		$(notdir $(MACMINI_SSHD_RULE)) $(MACMINI_SSHD_RULE) && \
+		rm $(notdir $(MACMINI_SSHD_RULE)) && \
+		{ sudo sshd -t || { sudo rm $(MACMINI_SSHD_RULE); false; }; }"
 
 format:
 	nix fmt
