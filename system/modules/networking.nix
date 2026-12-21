@@ -9,8 +9,13 @@
 {
   networking.networkmanager = {
     enable = true;
-    # Cloudflare first, Quad9 as fallback.
+    # Tailscale's resolver first: it alone knows tailnet names (others
+    # answer "no such name", and a short name then falls through to the
+    # *.local.tristanlee.net wildcard, which is pi-nas). It sends the rest
+    # to the tailnet's NextDNS profile. Cloudflare and Quad9 are only
+    # tried if Tailscale is down.
     insertNameservers = [
+      "100.100.100.100"
       "1.1.1.1"
       "9.9.9.9"
     ];
