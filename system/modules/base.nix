@@ -24,6 +24,8 @@
 
   environment = {
     localBinInPath = true;
+    # wget reads only ~/.wgetrc unless told otherwise.
+    sessionVariables.WGETRC = "$HOME/.config/wget/wgetrc";
     systemPackages = with pkgs; [
       fd
       git
