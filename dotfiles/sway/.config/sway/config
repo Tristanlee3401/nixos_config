@@ -68,7 +68,6 @@ bindsym $mod+d exec $menu
 bindsym $mod+i exec ~/.config/sway/scripts/toggle-idle.sh
 bindsym $mod+m exec $term -e aerc
 bindsym $mod+n exec $term -e vim
-bindsym $mod+o exec thunar
 # bindsym $mod+w exec ~/.local/bin/diary
 bindsym alt+h exec systemctl hibernate
 bindsym alt+s exec systemctl hybrid-sleep
