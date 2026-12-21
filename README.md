@@ -9,7 +9,7 @@ Declarative NixOS configuration, with dotfiles managed by GNU Stow.
 | `system/modules` | System state: one module per feature     | `make switch`  |
 | `system/hosts`   | Per-machine settings and hardware config | `make switch`  |
 | `dotfiles`       | Configs and scripts, one package per app | `make stow`    |
-| `pi-nas`         | NAS (not NixOS): scripts, shell, sshd    | `make pi-nas`  |
+| `pi-nas`         | NAS (not NixOS): script, timer, SSH      | `make pi-nas`  |
 | `macmini`        | Mac mini: zsh files and SSH logins       | `make macmini` |
 
 Each module holds everything its feature needs: settings, packages,
@@ -27,7 +27,7 @@ input, so this flake does not build as is. To adapt it, create your own
 make switch     # apply system changes
 make update     # update flake inputs, then switch
 make secrets    # edit secrets, push, then switch
-make pi-nas     # install the NAS scripts, shell and sshd rule
+make pi-nas     # install the NAS script, timer, bashrc and SSH setup
 make macmini    # install the Mac mini's zsh files and SSH keys
 make format     # format Nix and shell files
 make check      # check formatting and evaluate the flake
@@ -58,13 +58,17 @@ Logins into nixos and pi-nas go through Tailscale SSH: the tailnet policy
 file decides who may log in, and only `tag:admin` devices (nixos, the Mac
 mini, the iPhone) may, as `tristan`. Set the policy and tags in the
 Tailscale admin console before `make switch` or `make pi-nas` turn it on.
+The SSH rule's action must be `accept`, not `check`: `check` asks for a
+browser login every 12 hours, which `server-backup` cannot answer.
 
 OpenSSH stays where Tailscale SSH cannot: the Mac mini (Tailscale.app
 cannot serve it; macOS Remote Login instead), GitHub, and pi-nas's
 fallback on the home LAN (`ssh pi-nas.local`) for when Tailscale is down.
 Those use one ED25519 key per device, made on that device, with public
 keys in `dotfiles/ssh/.ssh/<device>.pub`; `make pi-nas` and
-`make macmini` install them as each machine's `authorized_keys`.
+`make macmini` install them as each machine's `authorized_keys`,
+replacing any key already there. pi-nas's fallback takes keys only, and
+only from the home LAN.
 
 ## Backups
 
