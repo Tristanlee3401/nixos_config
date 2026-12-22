@@ -6,11 +6,17 @@
 	ff = only
 [fetch]
 	prune = true
+[user]
+	name = "Tristan Lee"
+	email = "81236870+Tristanlee3401@users.noreply.github.com"
+	useConfigOnly = true
 [gpg]
 	format = "ssh"
-[user]
-	signingKey = "~/.ssh/nixos.pub"
-	email = "81236870+Tristanlee3401@users.noreply.github.com"
-	name = "Tristan Lee"
+[gpg "ssh"]
+	allowedSignersFile = "~/.config/git/allowed_signers"
 [commit]
 	gpgSign = true
+[tag]
+	gpgSign = true
+[include]
+	path = "~/.gitconfig.local"
