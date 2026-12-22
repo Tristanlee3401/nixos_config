@@ -1,0 +1,4 @@
+Host github.com codeberg.org
+	User git
+	IdentityFile ~/.ssh/%L
+	IdentitiesOnly yes

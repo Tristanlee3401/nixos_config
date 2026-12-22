@@ -1,16 +1,18 @@
 [init]
-	defaultBranch = main
+	defaultBranch = master
 [push]
 	autoSetupRemote = true
 [pull]
 	ff = only
 [fetch]
 	prune = true
+[user]
+	name = Tristan Lee
+	email = 81236870+Tristanlee3401@users.noreply.github.com
+	signingkey = ~/.ssh/macmini.pub
 [gpg]
 	format = ssh
-[user]
-	signingkey = /Users/tristanlee/.ssh/macmini.pub
-	email = 81236870+Tristanlee3401@users.noreply.github.com
-	name = Tristan Lee
 [commit]
+	gpgsign = true
+[tag]
 	gpgsign = true

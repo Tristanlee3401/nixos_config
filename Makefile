@@ -60,6 +60,8 @@ pi-nas:
 	$(PI_NAS_RSYNC) --chmod=F644 pi-nas/sshd/10_lan_only.conf \
 		$(PI_NAS):$(PI_NAS_SSHD_RULE)
 	rsync --perms --chmod=F644 pi-nas/bashrc $(PI_NAS):.bashrc
+	rsync --perms --chmod=F644 pi-nas/git_config $(PI_NAS):.gitconfig
+	rsync --perms --chmod=F600 pi-nas/ssh_config $(PI_NAS):.ssh/config
 	cat $(PUBLIC_KEYS_DIR)/nixos.pub $(PUBLIC_KEYS_DIR)/macmini.pub \
 		$(PUBLIC_KEYS_DIR)/iphone.pub | \
 		ssh $(PI_NAS) "umask 077 && cat >.ssh/authorized_keys"
@@ -81,8 +83,8 @@ pi-nas:
 macmini:
 	rsync --perms --chmod=F644 macmini/zshrc $(MACMINI):.zshrc
 	rsync --perms --chmod=F644 macmini/zprofile $(MACMINI):.zprofile
-	rsync --perms --chmod=F644 macmini/ssh_config $(MACMINI):.ssh/config
 	rsync --perms --chmod=F644 macmini/git_config $(MACMINI):.gitconfig
+	rsync --perms --chmod=F644 macmini/ssh_config $(MACMINI):.ssh/config
 	cat $(PUBLIC_KEYS_DIR)/nixos.pub $(PUBLIC_KEYS_DIR)/iphone.pub | \
 		ssh $(MACMINI) "umask 077 && cat >.ssh/authorized_keys"
 	rsync --perms --chmod=F644 macmini/sshd/$(notdir $(MACMINI_SSHD_RULE)) \
