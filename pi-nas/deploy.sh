@@ -14,7 +14,9 @@ script_dir=$(dirname "$(realpath "${BASH_SOURCE[0]}")")
 readonly script_dir
 
 readonly host="pi-nas"
-readonly public_keys_dir="${script_dir}/../dotfiles/ssh/.ssh"
+readonly dotfiles_dir="${script_dir}/../dotfiles"
+readonly public_keys_dir="${dotfiles_dir}/ssh/.ssh"
+readonly git_config_dir=".config/git"
 readonly sshd_rule="/etc/ssh/sshd_config.d/10_lan_only.conf"
 
 # macOS's ssh sends the Mac's locale along; pi-nas must have it built, or
@@ -41,8 +43,16 @@ root_rsync --chmod=F644 \
 root_rsync --chmod=F644 "sshd/$(basename "$sshd_rule")" "${host}:${sshd_rule}"
 
 user_rsync --chmod=F644 bashrc "${host}:.bashrc"
-user_rsync --chmod=F644 git_config "${host}:.gitconfig"
 user_rsync --chmod=F600 ssh_config "${host}:.ssh/config"
+
+# The shared git config is read from ~/.config/git; a ~/.gitconfig would
+# override it, so it is removed. The path is expanded on nixos.
+# shellcheck disable=SC2029
+ssh "$host" "mkdir -p '${git_config_dir}' && rm -f .gitconfig"
+user_rsync --chmod=F644 "${dotfiles_dir}/git/${git_config_dir}/config" \
+	"${host}:${git_config_dir}/config"
+user_rsync --chmod=F644 git_signing_key \
+	"${host}:${git_config_dir}/signing_key"
 
 cat "${public_keys_dir}"/{nixos,macmini,iphone}.pub |
 	ssh "$host" "umask 077 && cat >.ssh/authorized_keys"

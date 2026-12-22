@@ -9,10 +9,13 @@
 [user]
 	name = Tristan Lee
 	email = 81236870+Tristanlee3401@users.noreply.github.com
-	signingkey = ~/.ssh/nixos.pub
 [gpg]
 	format = ssh
 [commit]
 	gpgsign = true
 [tag]
 	gpgsign = true
+# Each machine signs with its own key, so the key lives in a file next to
+# this one, kept per machine.
+[include]
+	path = signing_key

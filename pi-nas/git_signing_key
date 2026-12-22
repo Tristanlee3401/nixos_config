@@ -1,0 +1,2 @@
+[user]
+	signingkey = ~/.ssh/pi-nas.pub

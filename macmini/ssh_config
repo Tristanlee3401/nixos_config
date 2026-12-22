@@ -1,4 +1,4 @@
-Host github.com codeberg.com
+Host github.com codeberg.org
 	User git
 	IdentityFile ~/.ssh/macmini
 	IdentitiesOnly yes

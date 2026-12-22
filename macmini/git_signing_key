@@ -1,0 +1,2 @@
+[user]
+	signingkey = ~/.ssh/macmini.pub
