@@ -1,3 +1,8 @@
+Host github.com codeberg.com
+	User git
+	IdentityFile ~/.ssh/macmini
+	IdentitiesOnly yes
+
 # pi-nas answers through Tailscale SSH; pi-nas.local is its OpenSSH
 # fallback on the home LAN, for when Tailscale is down.
 Host pi-nas pi-nas.local
