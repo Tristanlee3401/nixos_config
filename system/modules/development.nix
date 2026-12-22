@@ -21,6 +21,7 @@
 
   users.users.${username}.packages = with pkgs; [
     claude-code
+    go
     gcc
     gh
     gnumake
