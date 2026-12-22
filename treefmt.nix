@@ -4,6 +4,8 @@ let
     "dotfiles/bin/*"
     "dotfiles/sway/.config/sway/scripts/*"
     "pi-nas/bin/*"
+    "pi-nas/deploy.sh"
+    "macmini/deploy.sh"
   ];
 in
 {
