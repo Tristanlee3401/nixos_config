@@ -82,6 +82,7 @@ macmini:
 	rsync --perms --chmod=F644 macmini/zshrc $(MACMINI):.zshrc
 	rsync --perms --chmod=F644 macmini/zprofile $(MACMINI):.zprofile
 	rsync --perms --chmod=F644 macmini/ssh_config $(MACMINI):.ssh/config
+	rsync --perms --chmod=F644 macmini/git_config $(MACMINI):.gitconfig
 	cat $(PUBLIC_KEYS_DIR)/nixos.pub $(PUBLIC_KEYS_DIR)/iphone.pub | \
 		ssh $(MACMINI) "umask 077 && cat >.ssh/authorized_keys"
 	rsync --perms --chmod=F644 macmini/sshd/$(notdir $(MACMINI_SSHD_RULE)) \
