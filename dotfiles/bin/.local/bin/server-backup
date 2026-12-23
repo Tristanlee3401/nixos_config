@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# server-backup - pull pi-nas service data and docker volumes to
-# ~/server-backup.
+# server-backup - pull pi-nas service data, docker data and host config
+# to ~/server-backup.
 #
 # Postgres is dumped live, then services are stopped so their files are
 # copied in a consistent state, and restarted whatever happens.
@@ -12,8 +12,16 @@ set -euo pipefail
 umask 077
 
 readonly remote_host="tristan@pi-nas"
+readonly remote_home="/home/tristan"
 readonly manage_services="/mnt/pi-nas/services/bin/manage-services"
 readonly postgres_container="immich_postgres"
+
+# Run by systemd rather than docker compose, so manage-services does not
+# stop them; their SQLite databases live under services/hermes.
+readonly -a hermes_units=(
+	"hermes-gateway"
+	"hermes-gateway-work"
+)
 
 readonly backup_root="$HOME/server-backup"
 readonly postgres_dump="${backup_root}/immich_postgres_dump.sql"
@@ -22,6 +30,9 @@ readonly services_source="/mnt/pi-nas/"
 readonly services_target="${backup_root}/pi-nas/"
 readonly volumes_source="/mnt/docker-data/docker/volumes/"
 readonly volumes_target="${backup_root}/docker-volumes/"
+readonly docker_data_source="/mnt/docker-data/"
+readonly docker_data_target="${backup_root}/docker-data/"
+readonly host_config_target="${backup_root}/host-config/"
 
 readonly -a rsync_options=(
 	--archive
@@ -33,25 +44,62 @@ readonly -a rsync_options=(
 	--rsync-path="sudo rsync"
 )
 
-# Caches and build artefacts are rebuilt by the services themselves.
-# The live postgres directory is covered by the dump instead.
+# Caches, indexes, logs and build artefacts are rebuilt by the services
+# themselves. The live postgres directory and immich's own nightly
+# database dumps are covered by the dump instead.
 readonly -a excluded_service_paths=(
 	"services/immich/data/postgres/"
+	"services/immich/data/library/backups/"
+	"services/immich/data/library/thumbs/"
+	"services/immich/data/library/encoded-video/"
 	"services/karakeep/meili/"
 	"services/vaultwarden/data/icon_cache/"
+	"services/syncthing/config/index-v2/"
+	"services/beszel/socket/"
 	"services/hermes/agent/__pycache__/"
 	"services/hermes/agent/venv/"
 	"services/hermes/agent/node_modules/"
 	"services/hermes/data/cache/"
 	"services/hermes/data/audio_cache/"
 	"services/hermes/data/image_cache/"
+	"services/hermes/data/logs/"
 	"services/hermes/work-data/cache/"
 	"services/hermes/work-data/audio_cache/"
 	"services/hermes/work-data/image_cache/"
+	"services/hermes/work-data/logs/"
 )
 
-readonly -a excluded_volume_paths=(
-	"immich_model-cache/"
+# Only named volumes holding state that cannot be rebuilt; the rest are
+# caches, docker's own bookkeeping, or anonymous volumes recreated on
+# every restart. A new named volume is not backed up until listed here.
+readonly -a kept_volume_paths=(
+	"/caddy_data/"
+)
+
+# Docker's own storage: images and layers are re-pulled, and volumes
+# are synced separately. synced-files is a syncthing mirror of this
+# machine's own Applications, Documents and Projects, which the home
+# restic backup already covers. Other bind-mounted data (calendar) and
+# anything added later is kept.
+readonly -a excluded_docker_data_paths=(
+	"/docker/"
+	"/containerd/"
+	"/containerd.fresh/"
+	"/synced-files/"
+)
+
+# Config needed to rebuild the Pi itself; kept at their full paths
+# under host_config_target.
+readonly -a host_config_paths=(
+	"${remote_home}/keys/"
+	"${remote_home}/.hermes/"
+	"${remote_home}/.config/"
+	"${remote_home}/.openhue/"
+	"/etc/fstab"
+	"/etc/docker/"
+	"/etc/samba/"
+	"/etc/systemd/system/"
+	"/usr/local/bin/"
 )
 
 log() {
@@ -69,16 +117,32 @@ run_remote() {
 
 # Dumped while running: a copy of postgres' live data directory would be
 # inconsistent, which is why that directory is excluded from the sync.
+# Written to a temporary file first so a failed dump keeps the last good
+# one.
 dump_immich_database() {
+	local partial_dump="${postgres_dump}.partial"
+
 	log "Dumping Immich Postgres (while still running)..."
-	run_remote docker exec "$postgres_container" pg_dumpall -U postgres \
-		>"$postgres_dump" ||
-		die "immich postgres dump failed, aborting before touching services"
+	if run_remote docker exec "$postgres_container" \
+		pg_dumpall -U postgres >"$partial_dump"; then
+		mv "$partial_dump" "$postgres_dump"
+		return
+	fi
+
+	rm -f "$partial_dump"
+	die "immich postgres dump failed, aborting before touching services"
 }
 
+# Both are attempted even if one fails, so nothing is left stopped.
+# Fails through die, as from the EXIT trap only exit can fail the script.
 start_services() {
+	local status=0
+
 	log "Restarting services..."
-	run_remote "$manage_services" up -d
+	run_remote "$manage_services" up -d || status=$?
+	run_remote sudo systemctl start "${hermes_units[@]}" || status=$?
+
+	((status == 0)) || die "failed to restart all services"
 }
 
 # The trap is set before stopping, so even a partial stop is undone.
@@ -87,46 +151,73 @@ stop_services() {
 	trap start_services EXIT
 	run_remote "$manage_services" down ||
 		die "failed to stop all services"
+	run_remote sudo systemctl stop "${hermes_units[@]}" ||
+		die "failed to stop hermes"
 }
 
+# Filter paths in the rsync options are relative to remote_path.
 sync_remote() {
 	local remote_path=$1
 	local local_path=$2
-	local excludes=("${@:3}")
+	local filters=("${@:3}")
 
-	rsync "${rsync_options[@]}" "${excludes[@]}" \
+	log "Syncing ${remote_path}..."
+	rsync "${rsync_options[@]}" "${filters[@]}" \
 		"${remote_host}:${remote_path}" "$local_path"
 }
 
 sync_services() {
-	local service_excludes=("${excluded_service_paths[@]/#/--exclude=}")
-
-	log "Syncing ${services_source}..."
-	sync_remote "$services_source" "$services_target" "${service_excludes[@]}"
+	sync_remote "$services_source" "$services_target" \
+		"${excluded_service_paths[@]/#/--exclude=}"
 }
 
+# Everything not kept is excluded, so --delete-excluded also removes
+# volumes dropped from the list from the local copy.
 sync_volumes() {
-	local volume_excludes=("${excluded_volume_paths[@]/#/--exclude=}")
-
-	log "Syncing docker volumes..."
-	sync_remote "$volumes_source" "$volumes_target" "${volume_excludes[@]}"
+	sync_remote "$volumes_source" "$volumes_target" \
+		"${kept_volume_paths[@]/#/--include=}" --exclude="/*"
 }
 
-# Both syncs always run, so one failure does not leave the other stale.
+sync_docker_data() {
+	sync_remote "$docker_data_source" "$docker_data_target" \
+		"${excluded_docker_data_paths[@]/#/--exclude=}"
+}
+
+# --relative keeps each path's full location, e.g. host-config/etc/fstab.
+sync_host_config() {
+	local sources=("${host_config_paths[@]/#/${remote_host}:}")
+
+	log "Syncing host config..."
+	rsync "${rsync_options[@]}" --relative "${sources[@]}" \
+		"$host_config_target"
+}
+
+# Every sync always runs, so one failure does not leave the others stale.
+# Services are restarted before the result is reported; the trap only
+# covers an early exit.
 main() {
-	local services_status=0
-	local volumes_status=0
+	local -a syncs=(
+		sync_services
+		sync_volumes
+		sync_docker_data
+		sync_host_config
+	)
+	local -a failed=()
+	local sync
 
 	mkdir -p "$backup_root"
 
 	dump_immich_database
 	stop_services
 
-	sync_services || services_status=$?
-	sync_volumes || volumes_status=$?
+	for sync in "${syncs[@]}"; do
+		"$sync" || failed+=("${sync}=$?")
+	done
 
-	((services_status == 0 && volumes_status == 0)) ||
-		die "rsync failed (pi-nas=$services_status, volumes=$volumes_status)"
+	trap - EXIT
+	start_services
+
+	((${#failed[@]} == 0)) || die "rsync failed (${failed[*]})"
 
 	log "Backup complete."
 }
