@@ -63,9 +63,9 @@ exec fcitx5 -d
 
 # Lock after 10 idle minutes, and before sleep or hibernation (lid, Alt+h,
 # Alt+s). Always on: toggle-idle runs its own swayidle, for hibernating.
-set $lock swaylock -f
-set $lock_idle_seconds 600
-exec swayidle -w timeout $lock_idle_seconds '$lock' before-sleep '$lock'
+# set $lock swaylock -f
+# set $lock_idle_seconds 600 # null
+# exec swayidle -w timeout $lock_idle_seconds '$lock' before-sleep '$lock'
 
 bindsym $mod+b exec $browser
 bindsym Ctrl+Shift+p exec $browser --private-window
